@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { getNextEvent } from "@/lib/data";
+import { getNextEvents } from "@/lib/data";
 
 import { BootScreen } from "./boot-screen";
 import { Countdown } from "./countdown";
@@ -13,7 +13,7 @@ import { Wallpaper } from "./wallpaper";
 /** The OS around every public page (§4.3): menu bar (with the phone menu), desktop icons, claim button, wallpaper. */
 export async function SiteChrome({ children }: { children: ReactNode }) {
   // Nothing here may change on every publish: it's in every page (§15 2026-10-25).
-  const next = await getNextEvent();
+  const events = await getNextEvents();
   return (
     <>
       <BootScreen />
@@ -32,7 +32,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
         </Link>
         <MenuLinks />
         <div className="ml-auto flex items-center gap-[18px]">
-          {next && <Countdown name={next.name} startsAt={next.starts_at} href={next.website_url} />}
+          {events.length > 0 && <Countdown events={events} />}
           <MobileMenu />
         </div>
       </header>

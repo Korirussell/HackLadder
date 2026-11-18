@@ -47,10 +47,10 @@ jobs:
       # Publishes (and invalidates the site's cache) only if something changed (§15 2026-10-23).
       - id: rate
         run: uv run hl rate --if-changed
-      # Refresh the cached public pages now rather than within the hour (§10). Skipped until the
-      # REVALIDATE_SECRET secret is set (same value as the Vercel env var).
+      # The weekly full refresh: every cached page, published this run or not, since nightly runs
+      # refresh only the pages whose numbers changed and ranks drift in between (§15 2026-11-18).
+      # Skipped until the REVALIDATE_SECRET secret is set (same value as the Vercel env var).
       - name: Revalidate the site
-        if: steps.rate.outputs.published == 'true'
         env:
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: |

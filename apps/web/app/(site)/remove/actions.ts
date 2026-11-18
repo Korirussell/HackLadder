@@ -20,7 +20,9 @@ export async function removeAction(prev: RemoveState, formData: FormData): Promi
     if (error) return { ...prev, error: friendlyError(error) };
     const result = removalResultMessage(String(data));
     if (!result.ok) return { ...prev, error: result.message };
+    // They become "Hidden hacker" on boards and on every teammate's and event's page.
     updateTag("ratings");
+    updateTag("pages");
     return { step: "done", message: result.message };
   }
   if (formData.get("intent") === "restart") return { step: "start" };

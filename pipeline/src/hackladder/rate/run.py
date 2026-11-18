@@ -22,6 +22,7 @@ from hackladder.db import Connection
 from hackladder.rate.crews import crews
 from hackladder.rate.events import analyze, series_key
 from hackladder.rate.model import Event, Team, display, prize_bonus, replay, team_rank
+from hackladder.rate.refresh import changed_page_tags
 
 MIN_SCHOOL_MEMBERS = 5
 SCHOOL_TOP_N = 10
@@ -59,6 +60,8 @@ class RateSummary:
     series: int
     crews: int
     noise: float
+    # Cache tags of the pages this publish changed; None means refresh every page (rate/refresh.py).
+    page_tags: tuple[str, ...] | None = None
 
 
 def season_of(d: date) -> str:
@@ -241,6 +244,7 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
         )
     run_row = conn.execute("insert into public.pipeline_runs (job) values ('rate') returning id").fetchone()
     assert run_row is not None
+    page_tags = changed_page_tags(conn)
     conn.execute("select public.publish_gold()")
     conn.execute(
         "update public.pipeline_runs set finished_at = now(), status = 'succeeded', people_rated = %s,"
@@ -255,7 +259,15 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
     conn.commit()
     conn.execute("refresh materialized view concurrently public.search_index")
     conn.commit()
-    return RateSummary(len(rep.snapshots), len(rep.ratings), len(ladder), len(series_rows), len(board), noise)
+    return RateSummary(
+        len(rep.snapshots),
+        len(rep.ratings),
+        len(ladder),
+        len(series_rows),
+        len(board),
+        noise,
+        None if page_tags is None else tuple(page_tags),
+    )
 
 
 def _school_rows(

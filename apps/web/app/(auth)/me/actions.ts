@@ -90,8 +90,10 @@ export async function setHidden(_prev: FormState, formData: FormData): Promise<F
   const hidden = formData.get("hidden") === "true";
   const { error } = await supabase.from("people").update({ hidden }).eq("id", me.id);
   if (error) return { status: "error", message: "That didn't save. Try again in a minute." };
+  // Hiding shows them as "Hidden hacker" on boards and on teammates' and event pages too.
   refresh(me.slug);
   updateTag("ratings");
+  updateTag("pages");
   return {
     status: "saved",
     message: hidden

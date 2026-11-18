@@ -7,9 +7,11 @@ import type { SearchHit } from "./search";
 import { seasonOf } from "./season";
 import { publicClient } from "./supabase/public";
 
-// Every public read, cached and shared by all visitors. Ratings change when the pipeline
-// publishes (weekly, plus nightly corrections), which revalidates the "ratings" tag through
-// /api/revalidate; the hourly lifetime is the fallback if that webhook isn't set up.
+// Every public read, cached and shared by all visitors, and invalidated by tag through
+// /api/revalidate (lib/cache-tags.ts). Boards and lists carry "ratings", which every publish
+// refreshes. Profile, event and school pages (about 200k, nearly all fetched only by crawlers)
+// carry "pages" plus their own tag: a nightly publish refreshes just the pages whose numbers
+// changed, and the Monday run refreshes them all (§15 2026-11-18).
 
 export const PER_PAGE = 50;
 
@@ -50,13 +52,17 @@ export async function getCurrentSeason(): Promise<{ start: number; name: string 
 
 export type NextEvent ={ name: string; starts_at: string; ends_at: string; location: string | null; website_url: string | null };
 
-export async function getNextEvent(): Promise<NextEvent | null> {
+/**
+ * The next few events for the menu-bar countdown, which picks the first one still ahead in the
+ * browser. It's in the chrome of every page, and a nested lifetime caps the page's own: fetching
+ * a list lets it keep the weekly lifetime instead of making every page regenerate daily
+ * (§15 2026-11-18). Only a full refresh ("chrome") updates it.
+ */
+export async function getNextEvents(): Promise<NextEvent[]> {
   "use cache";
-  // In the chrome of every page: a nested lifetime caps the page's own, so not "hours".
-  cacheLife("days");
-  cacheTag("events");
-  const rows = await rpc<NextEvent[]>("next_event", {}, []);
-  return rows[0] ?? null;
+  cacheLife("published");
+  cacheTag("chrome");
+  return rpc<NextEvent[]>("upcoming_events", { p_limit: 25 }, []);
 }
 
 export type UpcomingEvent = NextEvent & { format: string };
@@ -107,7 +113,7 @@ export async function getProvisionalCount(): Promise<number> {
 export async function getHacker(slug: string): Promise<HackerPage | null> {
   "use cache";
   cacheLife("published");
-  cacheTag("ratings", `hacker:${slug}`);
+  cacheTag("pages", `hacker:${slug}`);
   return asPage<HackerPage>(await rpc<unknown>("hacker_page", { p_slug: slug }, null));
 }
 
@@ -166,7 +172,7 @@ export async function getSeriesBoard(limit = 50): Promise<SeriesBoardRow[]> {
 export async function getEvent(slug: string): Promise<EventPage | null> {
   "use cache";
   cacheLife("published");
-  cacheTag("ratings", `event:${slug}`);
+  cacheTag("pages", `event:${slug}`);
   return asPage<EventPage>(await rpc<unknown>("event_page", { p_slug: slug }, null));
 }
 
@@ -196,7 +202,7 @@ export async function getSchoolSeasons(): Promise<string[]> {
 export async function getSchool(slug: string): Promise<SchoolPage | null> {
   "use cache";
   cacheLife("published");
-  cacheTag("ratings");
+  cacheTag("pages", `school:${slug}`);
   return asPage<SchoolPage>(await rpc<unknown>("school_page", { p_slug: slug }, null));
 }
 

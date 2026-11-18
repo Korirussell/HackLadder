@@ -396,6 +396,11 @@ def add_finish_command() -> None:
     typer.echo(f"{live} live, {nothing} found on none of their events.")
 
 
+def revalidate_body(page_tags: tuple[str, ...] | None) -> dict[str, list[str]]:
+    """Boards ("ratings") plus just the changed pages; {} (everything) when too many changed."""
+    return {} if page_tags is None else {"tags": ["ratings", *page_tags]}
+
+
 def _github_output(**values: object) -> None:
     """Step outputs for GitHub Actions (e.g. skip revalidating when nothing was published)."""
     path = os.environ.get("GITHUB_OUTPUT")
@@ -409,11 +414,17 @@ def rate(
     if_changed: Annotated[
         bool, typer.Option(help="Skip (and don't publish) when nothing changed since the last run.")
     ] = False,
+    revalidate_file: Annotated[
+        Path | None,
+        typer.Option(help="On publish, write the /api/revalidate body (the pages that changed) here."),
+    ] = None,
 ) -> None:
     """Rebuild all ratings from scratch with the current config and publish them."""
     with _connect() as conn:
         summary = run_ratings(conn, if_changed=if_changed)
     _github_output(published=summary is not None)
+    if summary is not None and revalidate_file is not None:
+        revalidate_file.write_text(json.dumps(revalidate_body(summary.page_tags)), encoding="utf-8")
     if summary is None:
         typer.echo("Nothing changed since the last published run; skipped.")
         return
@@ -421,3 +432,5 @@ def rate(
         f"Rated {summary.people} people ({summary.ranked} ranked) across {summary.events} events;"
         f" {summary.series} series, {summary.crews} crews; event noise {summary.noise:.2f}."
     )
+    tags = summary.page_tags
+    typer.echo("Pages to refresh: all." if tags is None else f"Pages to refresh: {len(tags)} (plus boards).")

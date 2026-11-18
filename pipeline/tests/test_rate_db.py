@@ -15,7 +15,7 @@ from conftest import read_fixture
 from hackladder.config import load_rating_config, seed_prize_rules
 from hackladder.crawl.events import crawl_events
 from hackladder.crawl.http import FetchResult
-from hackladder.rate import run
+from hackladder.rate import refresh, run
 from hackladder.rate.run import run_ratings, season_of
 
 pytestmark = [
@@ -96,6 +96,10 @@ def test_crawl_load_rate_publish(conn: psycopg.Connection[Any]) -> None:
         0,
     )  # its one event is over 18 months old
     assert q("select count(*) from public.ratings") == (9,)
+    # A first publish changes every page it touches (§15 2026-11-18).
+    slugs = {r[0] for r in conn.execute("select slug from public.people where slug not like 'sample-%'")}
+    assert summary.page_tags is not None
+    assert set(summary.page_tags) == {f"hacker:{s}" for s in slugs} | {"event:treehacks-2024"}
     assert q("select count(*) from public.ratings_next") == (0,)  # swapped in and cleared
     score = dict(
         conn.execute(
@@ -119,12 +123,31 @@ def test_crawl_load_rate_publish(conn: psycopg.Connection[Any]) -> None:
     assert run_ratings(conn, if_changed=True) is None
     conn.execute("update public.projects set is_winner = not is_winner where source_id = 'palate-pals'")
     conn.commit()
-    assert run_ratings(conn, if_changed=True) is not None
+    changed = run_ratings(conn, if_changed=True)
+    assert changed is not None
+    assert changed.page_tags is not None
+    # That team's numbers moved (and, through the shared event, others'), and the event's results.
+    team_sql = """
+        select distinct p.slug from public.projects pr
+        join public.project_members m on m.project_id = pr.id
+        join public.accounts a on a.id = m.account_id
+        join public.people p on p.id = a.person_id
+        where pr.source_id = 'palate-pals'
+    """
+    team = {f"hacker:{r[0]}" for r in conn.execute(team_sql)}
+    assert "event:treehacks-2024" in changed.page_tags
+    assert team <= set(changed.page_tags)
     # New rating code (a RATING_VERSION bump) rebuilds once, though no data or config changed.
     assert run_ratings(conn, if_changed=True) is None
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(run, "RATING_VERSION", run.RATING_VERSION + 1)
-        assert run_ratings(conn, if_changed=True) is not None
+        rebuilt = run_ratings(conn, if_changed=True)
+        assert rebuilt is not None
+        assert rebuilt.page_tags == ()  # same numbers: only the boards refresh
+
+    # More changed pages than the limit means refresh everything (here the cleared *_next tables
+    # read as every rating removed).
+    assert refresh.changed_page_tags(conn, limit=0) is None
 
 
 def test_reloading_an_unchanged_project_writes_nothing(conn: psycopg.Connection[Any]) -> None:

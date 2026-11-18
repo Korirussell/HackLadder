@@ -33,16 +33,18 @@ jobs:
         id: rate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: uv run hl rate --if-changed
-      # Refresh the cached public pages now rather than within the hour (§10). Skipped until the
-      # REVALIDATE_SECRET secret is set (same value as the Vercel env var).
+        run: uv run hl rate --if-changed --revalidate-file revalidate.json
+      # Refresh the boards plus only the pages whose numbers changed; Monday's crawl refreshes
+      # them all (§15 2026-11-18). Skipped until the REVALIDATE_SECRET secret is set (same value as
+      # the Vercel env var).
       - name: Revalidate the site
         if: steps.rate.outputs.published == 'true'
         env:
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: |
           if [ -n "$REVALIDATE_SECRET" ]; then
-            curl -fsS -X POST https://www.hackladder.com/api/revalidate -H "Authorization: Bearer $REVALIDATE_SECRET"
+            curl -fsS -X POST https://www.hackladder.com/api/revalidate -H "Authorization: Bearer $REVALIDATE_SECRET" \
+              -H "Content-Type: application/json" --data @revalidate.json
           fi
       # Add-me requests whose events are loaded go live once rated (add-hacker.yml skips its own
       # crawl while this run is active or pending; the daily crawl then crawls what's left).

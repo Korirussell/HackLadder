@@ -35,8 +35,10 @@ async function verifyClaim(prev: ClaimState, formData: FormData): Promise<ClaimS
   if (!result.ok) return { ...prev, error: result.message };
 
   const { data: me } = await supabase.from("people").select("slug").maybeSingle();
-  // Claimed badges, links and merged results show on profiles and boards: refresh them all.
+  // Claimed badges, links and merged results show on profiles, event pages and boards: refresh
+  // them all ("pages" too, since a merge moves results between profiles).
   updateTag("ratings");
+  updateTag("pages");
   return { step: "done", message: result.message, slug: me?.slug ?? null };
 }
 

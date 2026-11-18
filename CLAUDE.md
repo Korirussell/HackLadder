@@ -571,7 +571,7 @@ The admin pages live at `/admin` (email magic-link sign-in at `/sign-in`). Every
 
 ## 10. Pages and routes (web)
 
-All public pages are statically generated with ISR (revalidated on publish through an on-demand revalidation webhook the pipeline calls). Every page has OG metadata.
+All public pages are statically generated with ISR (revalidated on publish through an on-demand revalidation webhook the pipeline calls). A nightly publish refreshes the boards (`ratings` tag) and only the profile, event and school pages whose numbers changed (`hacker:`/`event:`/`school:` tags, `rate/refresh.py`); the Monday crawl refreshes every page (`pages`). Tag rules: `apps/web/lib/cache-tags.ts`. Every page has OG metadata.
 
 | Route | Content |
 |---|---|
@@ -700,7 +700,8 @@ uv run hl add crawl                            # crawl the queued events of ever
 uv run hl add finish                           # mark every open request whose queued events are loaded as live
 uv run hl parse --all
 uv run hl rate                                 # replay, analyze, write *_next, publish_gold(), refresh search
-curl -X POST $SITE/api/revalidate -H "Authorization: Bearer $REVALIDATE_SECRET"  # refresh cached pages (the workflows do this)
+uv run hl rate --if-changed --revalidate-file revalidate.json  # also writes the /api/revalidate body (changed pages only)
+curl -X POST $SITE/api/revalidate -H "Authorization: Bearer $REVALIDATE_SECRET"  # refresh every cached page (no body; the workflows do this)
 
 # prototype (reference only, SQLite)
 cd pipeline/prototype && python simulate.py
@@ -789,6 +790,12 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - **Exact positions** (owner's call): score, then the unrounded μ − 3σ, then the most recent event, then the person id. About 125k one-time non-placers have nearly equal scores, and this orders them without sharing ranks.
   - The rating run stores the position in `ratings.rank` (null when hidden or inactive), so `live_board`, `ladder()` and `hacker_page()` no longer number the whole board with a window function on every view (that would have been ~170k rows per profile).
   - `provisional` is now only the "based on N events" label. Sitemap and indexing still use `not provisional or placements > 0`, so the crawlable pages don't grow to 170k; school ratings still count only non-provisional hackers.
+- 2026-11-18: **Vercel bill: $55 for the period, $15.47 of it ISR writes** (3.87M writes vs 3.55M ISR reads, 1.8M CDN requests, but only 7.5k Web Analytics page views, so over 99% of traffic is crawlers). Almost every crawler visit regenerated its page: 19 publishes since 10-24 each invalidated all ~200k profile, event and school pages (the `ratings` tag covered them), and the chrome's countdown (`cacheLife("days")`) made every page expire daily anyway. Fixes:
+  - Profile, event and school pages carry `pages` plus `hacker:`/`event:`/`school:<slug>`, no longer `ratings`. `hl rate` compares `*_next` with the live tables before `publish_gold()` (`rate/refresh.py`): people whose score, events, placements, grand prizes, last event, provisional label or on/off-board changed; events whose shown strength moved or where a changed person entered; schools whose rating moved or with a changed member. Over 1,500 pages, it refreshes everything. Rank shifts caused by others, "of N" and tier bands drift until Monday, when `crawl-weekly.yml` refreshes every page whether or not it published.
+  - The countdown gets the next 25 events (`chrome` tag, weekly lifetime) and picks the first still ahead in the browser, so no page expires daily.
+  - Claims, hiding and "remove me" still refresh every page (merges and "Hidden hacker" reach other people's pages).
+  - SEO-tool crawlers (Ahrefs, Semrush, MJ12 and others) are disallowed in robots.txt.
+  - Owner-side: Vercel spend limit; drop the Flat Rate CDN add-on ($20 for 10M requests, 1.8M used) and Observability Plus if unused; keep Web Analytics.
 - 2026-10-23: Usage warnings (Vercel ISR writes at 75% of Hobby's 200k; Supabase Nano "depleting its Disk IO budget"). Diagnosis:
   - **Vercel:** about 80k crawlable URLs (70k profiles, mostly provisional, and 10k empty school pages) regenerated hourly and after every publish, with output that really changed: live counts in the chrome, ratings during the backfill.
   - **Supabase:** writes, not reads (100% cache hit, 1.6 GB of WAL since 2026-10-02). The sources were the backfill, about 2 full republishes a day, and no-op upserts (124k account rewrites).

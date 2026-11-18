@@ -8,10 +8,10 @@ import { LoadingWin } from "@/components/site/loading";
 import { Chip, Win } from "@/components/os/window";
 import { getSeries, getSeriesBoard } from "@/lib/data";
 import { isoDate, num, odds, plural } from "@/lib/format";
+import { staticSlugs } from "@/lib/static-params";
 
 export async function generateStaticParams() {
-  const top = await getSeriesBoard(20);
-  return top.length ? top.map((s) => ({ slug: s.slug })) : [{ slug: "_" }];
+  return staticSlugs(async () => (await getSeriesBoard(20)).map((s) => s.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/series/[slug]">): Promise<Metadata> {

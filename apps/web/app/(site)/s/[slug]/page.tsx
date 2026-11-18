@@ -9,10 +9,10 @@ import { LoadingWin } from "@/components/site/loading";
 import { Chip, Win } from "@/components/os/window";
 import { getLadder, getSchool, getSchoolBoard } from "@/lib/data";
 import { isoDate, num, plural } from "@/lib/format";
+import { staticSlugs } from "@/lib/static-params";
 
 export async function generateStaticParams() {
-  const top = await getSchoolBoard();
-  return top.length ? top.slice(0, 20).map((s) => ({ slug: s.slug })) : [{ slug: "_" }];
+  return staticSlugs(async () => (await getSchoolBoard()).slice(0, 20).map((s) => s.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/s/[slug]">): Promise<Metadata> {

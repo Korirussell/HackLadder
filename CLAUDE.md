@@ -795,6 +795,7 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - The countdown gets the next 25 events (`chrome` tag, weekly lifetime) and picks the first still ahead in the browser, so no page expires daily.
   - Claims, hiding and "remove me" still refresh every page (merges and "Hidden hacker" reach other people's pages).
   - SEO-tool crawlers (Ahrefs, Semrush, MJ12 and others) are disallowed in robots.txt.
+  - **Deploys had failed since 11-04:** `generateStaticParams` for `/h/[slug]` called `ladder` at build time, which takes 1–2 s on the live data and passed the anon role's 3 s statement timeout with three build workers querying at once. `staticSlugs()` (`lib/static-params.ts`) now falls back to the 404 placeholder when that query fails, since every slug renders on first visit anyway. Next.js went 16.4.1 → 16.4.6 for two `use cache` leak advisories.
   - Owner-side: Vercel spend limit; drop the Flat Rate CDN add-on ($20 for 10M requests, 1.8M used) and Observability Plus if unused; keep Web Analytics.
 - 2026-10-23: Usage warnings (Vercel ISR writes at 75% of Hobby's 200k; Supabase Nano "depleting its Disk IO budget"). Diagnosis:
   - **Vercel:** about 80k crawlable URLs (70k profiles, mostly provisional, and 10k empty school pages) regenerated hourly and after every publish, with output that really changed: live counts in the chrome, ratings during the backfill.

@@ -9,10 +9,10 @@ import { Chip, Screen, Win } from "@/components/os/window";
 import { getEvent, getEventBoard } from "@/lib/data";
 import { dateRange, devpostProject, fileName, isoDate, num, odds, plural, timecode, tierLabel } from "@/lib/format";
 import type { EventPage } from "@/lib/pages";
+import { staticSlugs } from "@/lib/static-params";
 
 export async function generateStaticParams() {
-  const top = await getEventBoard(1, {}, 20);
-  return top.length ? top.map((e) => ({ slug: e.slug })) : [{ slug: "_" }];
+  return staticSlugs(async () => (await getEventBoard(1, {}, 20)).map((e) => e.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Promise<Metadata> {

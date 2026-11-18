@@ -14,11 +14,10 @@ import { devpostProject, devpostUser, initials, isoDate, monthYear, num, odds, p
 import type { HackerEvent, HackerPage } from "@/lib/pages";
 import { arrangeProjects, arrangeTrophies, readLayout } from "@/lib/profile-layout";
 import { toTheme } from "@/lib/theme";
+import { staticSlugs } from "@/lib/static-params";
 
 export async function generateStaticParams() {
-  const top = await getLadder(1, null, 20);
-  // Cache Components needs at least one param; the placeholder renders the 404.
-  return top.length ? top.map((r) => ({ slug: r.slug })) : [{ slug: "_" }];
+  return staticSlugs(async () => (await getLadder(1, null, 20)).map((r) => r.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/h/[slug]">): Promise<Metadata> {

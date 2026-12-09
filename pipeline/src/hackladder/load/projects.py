@@ -59,21 +59,24 @@ def load_project(
     *,
     tiers: TierConfig,
 ) -> int:
-    """Upsert one project's entry at one hackathon with its prizes and team; returns the project id."""
+    """Upsert one project's entry at one hackathon with its prizes and team; returns the project id.
+
+    The description is parsed but not stored: nothing reads it, and it was 139 MB of the free
+    database's 500 MB (§15 2026-12-09). Re-parse it from the raw page cache if a feature needs it.
+    """
     row = conn.execute(
         "insert into public.projects (source, source_id, hackathon_id, title, tagline, is_winner, built_with,"
-        " description, anonymous_members) values ('devpost', %s, %s, %s, %s, %s, %s, %s, %s)"
+        " anonymous_members) values ('devpost', %s, %s, %s, %s, %s, %s, %s)"
         " on conflict (source, source_id, hackathon_id) do update set title = excluded.title,"
         " tagline = excluded.tagline, is_winner = excluded.is_winner, built_with = excluded.built_with,"
-        " description = excluded.description, anonymous_members = excluded.anonymous_members"
+        " anonymous_members = excluded.anonymous_members"
         " where (projects.title, projects.tagline, projects.is_winner, projects.built_with,"
-        " projects.description, projects.anonymous_members) is distinct from (excluded.title,"
-        " excluded.tagline, excluded.is_winner, excluded.built_with, excluded.description,"
-        " excluded.anonymous_members)"
+        " projects.anonymous_members) is distinct from (excluded.title, excluded.tagline,"
+        " excluded.is_winner, excluded.built_with, excluded.anonymous_members)"
         " returning id",
         (
             entry.slug, hackathon_id, page.title or entry.title, page.tagline or entry.tagline,
-            entry.is_winner or bool(page.prizes_at_this_event), list(page.built_with), page.description_text,
+            entry.is_winner or bool(page.prizes_at_this_event), list(page.built_with),
             sum(m.is_anonymous for m in page.members),
         ),
     ).fetchone() or conn.execute(  # unchanged: no update, so look the id up

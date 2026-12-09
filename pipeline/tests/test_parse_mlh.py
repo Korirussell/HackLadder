@@ -101,3 +101,19 @@ def test_upcoming_and_past_lists_are_merged_without_duplicates() -> None:
 def test_unexpected_pages_raise(html: str, message: str) -> None:
     with pytest.raises(ParseError, match=message):
         parse_mlh_season(html)
+
+
+def test_season_name_after_mlh_renamed_series_name_to_title() -> None:
+    # Dec 2026: props.seriesName became props.title, and the weekly crawl failed with a KeyError.
+    current = parse_mlh_season(read_fixture("mlh/season-2027-title_p1.html"))
+    assert current.season == "2027"
+    assert current.events[0].name == "Hack Canada 2027"
+    regional = parse_mlh_season(read_fixture("mlh/season-na-2020-title_p1.html"))
+    assert regional.season == "2020 NA"
+    assert regional.events[0].name == "HackTJ"
+
+
+def test_a_page_without_a_season_name_is_a_parse_error() -> None:
+    data = json.dumps({"component": "SeasonEvents/Index", "props": {"upcomingEvents": [], "pastEvents": []}})
+    with pytest.raises(ParseError, match="season name"):
+        parse_mlh_season(f'<script type="application/json" data-page="app">{data}</script>')

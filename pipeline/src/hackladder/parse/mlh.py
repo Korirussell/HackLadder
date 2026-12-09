@@ -54,4 +54,8 @@ def parse_mlh_season(html: str) -> MlhSeasonPage:
     for raw in [*props.get("upcomingEvents", []), *props.get("pastEvents", [])]:
         event = _event(raw)
         events.setdefault(event.source_id, event)
-    return MlhSeasonPage(season=str(props["seriesName"]), events=tuple(events.values()))
+    # MLH renamed seriesName to title in Dec 2026; the values ("2027", "2020 NA") are the same.
+    season = props.get("seriesName") or props.get("title")
+    if not season:
+        raise ParseError("MLH season page has no season name (props.seriesName or props.title)")
+    return MlhSeasonPage(season=str(season), events=tuple(events.values()))

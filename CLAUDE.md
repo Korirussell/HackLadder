@@ -538,6 +538,8 @@ Pick whichever raises hacker correlation the most without breaking the other flo
 
 **2026-10-20:** (a) was tried on top of the field-size correction (strength factor exp(α·(top-10% pre-event μ−σ − global 90th pct)), α 0.5 to 1.5): hacker correlation fell from 0.62 to 0.55–0.59, so it was not adopted. The field-size correction alone raised it from 0.59 to 0.62. (b) and (c) are still open.
 
+**2026-12-16:** with the field-size correction in place, the simulation no longer shows the inflation: of 231 hackers whose every event was a beginner jam, **0** reach the top 5% by rating (0 truly belong there). (b) as a gain cap shrinking gains by exp(−(μ − field mean μ)/D) gave hacker correlation 0.602 / 0.616 / 0.620 for D = 2 / 4 / 8 (baseline 0.622) and event correlation 0.808–0.829 (baseline 0.840). A first-timer discount (gains × (1 − a × share of first-time entrants), a = 0.3 / 0.5 / 0.8) gave 0.621 / 0.620 / 0.619. Neither was adopted. Live ratings also count only in-person MLH events by default (§8.7), which keeps most beginner online jams out. Revisit only if the live board shows jam-only hackers near the top.
+
 ---
 
 ### 8.7 Admin-configurable rating system

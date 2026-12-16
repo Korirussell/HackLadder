@@ -145,7 +145,9 @@ export async function renderCard(card: Card, theme: ThemeId = "sakura"): Promise
       width: W,
       height: H,
       fonts: loaded,
-      headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
+      // A week at the CDN, matching the weekly refresh: at one day, crawlers walking ~170k cards
+      // missed 99.8% of the time and every miss was a fresh image render (§15 2026-12-16).
+      headers: { "Cache-Control": "public, max-age=3600, s-maxage=604800, stale-while-revalidate=2592000" },
     },
   );
 }

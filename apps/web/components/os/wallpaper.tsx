@@ -20,7 +20,11 @@ export function Wallpaper() {
       removeEventListener("resize", measure);
     };
   }, []);
-  const { w, h } = size ?? { w: 1440, h: 900 };
+  // Drawn only in the browser. A server-rendered 1440×900 copy was ~51 KB of path data in every
+  // page's HTML (42% of a profile), billed in every ISR write and origin transfer, and replaced by
+  // the viewport-sized one on the first frame anyway (§15 2026-12-16).
+  if (!size) return null;
+  const { w, h } = size;
   return (
     <svg
       aria-hidden="true"

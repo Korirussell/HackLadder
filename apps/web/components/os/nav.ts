@@ -4,6 +4,7 @@ export const MENU = [
   { href: "/hackers", label: "Hackers" },
   { href: "/schools", label: "Schools" },
   { href: "/events", label: "Events" },
+  { href: "/upcoming", label: "Upcoming" },
   { href: "/crews", label: "Crews" },
   { href: "/how-ratings-work", label: "Method" },
 ] as const;
@@ -24,7 +25,7 @@ export function isCurrent(href: string, pathname: string): boolean {
   const sections: Record<string, string[]> = {
     "/hackers": ["/hackers", "/h/"],
     "/schools": ["/schools", "/s/"],
-    "/events": ["/events", "/e/", "/series/", "/upcoming"],
+    "/events": ["/events", "/e/", "/series/"],
     "/me": ["/me", "/claim"],
   };
   return (sections[href] ?? [href]).some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`));

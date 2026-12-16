@@ -164,14 +164,14 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
           </Win>
 
           <div className="flex flex-wrap gap-2.5 rounded-win border border-line bg-win p-[22px] shadow-win">
-            <Button href={`/og/h/${h.slug}`} external>
+            <Button href={`/og/h/${h.slug}`} external nofollow>
               Share rank card
             </Button>
-            <Button href={`/corrections/new?person=${encodeURIComponent(h.slug)}`} alt>
+            <Button href={`/corrections/new?person=${encodeURIComponent(h.slug)}`} alt nofollow>
               Something wrong?
             </Button>
             {!h.is_claimed && username && (
-              <Button href={`/claim?u=${encodeURIComponent(username)}`} alt>
+              <Button href={`/claim?u=${encodeURIComponent(username)}`} alt nofollow>
                 This is me
               </Button>
             )}

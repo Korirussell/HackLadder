@@ -29,21 +29,24 @@ export function Button({
   children,
   alt,
   external,
+  nofollow,
 }: {
   href: string;
   children: ReactNode;
   alt?: boolean;
   external?: boolean;
+  /** For links crawlers shouldn't walk: forms, and images that cost a render each (§15 2026-12-16). */
+  nofollow?: boolean;
 }) {
   const cls = alt
     ? "inline-flex items-center gap-2 rounded-button border border-line px-4 py-[11px] text-[15px] font-bold text-ink hover:border-ink"
     : "inline-flex items-center gap-2 rounded-button bg-ink px-4 py-[11px] text-[15px] font-bold text-bg hover:opacity-90";
   return external ? (
-    <a href={href} className={cls} target="_blank" rel="noreferrer">
+    <a href={href} className={cls} target="_blank" rel={nofollow ? "noreferrer nofollow" : "noreferrer"}>
       {children}
     </a>
   ) : (
-    <Link href={href} className={cls}>
+    <Link href={href} className={cls} rel={nofollow ? "nofollow" : undefined} prefetch={nofollow ? false : undefined}>
       {children}
     </Link>
   );

@@ -512,7 +512,7 @@ A crew is two or more people who were on the same team at 2 or more events (`rat
 
 ### 8.4 Schools
 
-School rating = mean score of the school's top 10 non-provisional hackers who were active this season (Aug–Jul). A school needs at least 5 rated members to appear.
+School rating = the mean of the school's top 10 hackers on the live board who were active that season (Aug–Jul), padded with 5 imaginary new hackers at 1,000 (`school_score`): (sum of top ≤10 + 5 × 1000) / (n + 5). A school appears from its first rated hacker, and the board labels schools with fewer than 3 ("based on N hackers"). (2026-12-16; it was the top 10 non-provisional hackers with at least 5 members, which left the board empty.)
 
 ### 8.5 Validation: the simulation is a regression test
 
@@ -816,6 +816,7 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - Loaders skip unchanged accounts, projects, prizes, teams and hackathons.
 
   Incremental rating recompute was rejected: the full replay is what makes ratings reproducible.
+- 2026-12-16: **School boards shrink toward a new hacker instead of requiring 5 members** (owner's call). The board showed 0 schools: a school needed 5 claimed, non-provisional hackers active this season. Now everyone on the live board counts and a school's score is (top ≤10 scores + 5 × 1000) / (n + 5) (§8.4), a Bayesian average, so one 1,500 hacker scores ~1,083 and can't beat five 1,300 hackers (1,150). Schools with under 3 hackers are labelled, not hidden.
 - 2026-10-15: The domain is www.hackladder.com (apex redirects to www). Hosting: Vercel for `apps/web` (root directory `apps/web`), Supabase for data and auth, GitHub Actions for the scheduled pipeline, and a laptop for the multi-day backfill. Production env vars: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_SITE_URL=https://www.hackladder.com, GITHUB_DISPATCH_TOKEN, and optionally REVALIDATE_SECRET (also a GitHub Actions secret).
 - 2026-10-14: The web app is a standalone pnpm project in `apps/web` (no root workspace yet). There's one JS package; add a workspace when a second one appears.
 

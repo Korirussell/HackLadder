@@ -89,9 +89,13 @@ export function BarList({ rows, max }: { rows: SchoolRow[]; max: number }) {
           className="grid grid-cols-[28px_1fr_120px_56px] items-center gap-3.5 border-b border-line px-3.5 py-[11px] last:border-b-0 max-[980px]:grid-cols-[24px_1fr_52px]"
         >
           <span className="sys text-muted">{r.rank}</span>
-          <Link href={`/s/${r.slug}`} className="truncate font-semibold hover:underline">
-            {r.name}
-          </Link>
+          <span className="truncate">
+            <Link href={`/s/${r.slug}`} className="font-semibold hover:underline">
+              {r.name}
+            </Link>
+            {/* A small sample is labelled, not hidden (§8.4). */}
+            {r.members < 3 && <span className="sys ml-2 text-muted">based on {plural(r.members, "hacker")}</span>}
+          </span>
           <span className="h-1.5 rounded-[3px] bg-chrome max-[980px]:hidden" aria-hidden="true">
             <i className="block h-full rounded-[3px] bg-ink" style={{ width: `${Math.max(4, (100 * r.rating) / max)}%` }} />
           </span>

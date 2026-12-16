@@ -2600,6 +2600,7 @@ export type Database = {
       upcoming_events: {
         Args: { p_limit?: number }
         Returns: {
+          country: string
           ends_at: string
           format: string
           location: string

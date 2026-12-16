@@ -102,8 +102,8 @@ export default async function Home() {
         ) : (
           <Win title="schools">
             <Empty action={<Button href="/claim">Claim your profile</Button>}>
-              Schools come from claimed profiles, and a school appears once five of its hackers are rated. Claim yours and
-              add your school to put it on the board.
+              Schools come from claimed profiles, and a school appears as soon as one of its hackers is rated. Claim yours
+              and add your school to put it on the board.
             </Empty>
           </Win>
         )}

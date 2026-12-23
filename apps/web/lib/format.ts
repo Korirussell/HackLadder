@@ -6,8 +6,8 @@ export function num(n: number | null | undefined): string {
   return n === null || n === undefined ? "—" : Math.round(n).toLocaleString("en-US");
 }
 
-export function skillRating(mu: number | null | undefined): number | null {
-  return mu === null || mu === undefined ? null : 1000 + 200 * (mu - 25);
+export function climb(n: number | null | undefined): string {
+  return n && n > 0 ? signed(n) : "—";
 }
 
 /** A rating change: "+41", "−8", "±0" (§4.1: up is accent, down and unchanged are muted). */

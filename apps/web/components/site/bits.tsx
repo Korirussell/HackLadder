@@ -1,15 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { changeTone, num, signed } from "@/lib/format";
+import { climb, num } from "@/lib/format";
 
-/** A rating change: up in accent, down and unchanged in muted (§4.1). */
-export function Change({ value, suffix, className = "" }: { value: number | null | undefined; suffix?: string; className?: string }) {
-  const tone = changeTone(value);
+export function Climb({ value, suffix, className = "" }: { value: number | null | undefined; suffix?: string; className?: string }) {
+  const up = (value ?? 0) > 0;
   return (
-    <span className={`${tone === "up" ? "text-accent" : "text-muted"} ${className}`}>
-      {signed(value)}
-      {suffix}
+    <span className={`${up ? "text-accent" : "text-muted"} ${className}`}>
+      {climb(value)}
+      {up && suffix}
     </span>
   );
 }

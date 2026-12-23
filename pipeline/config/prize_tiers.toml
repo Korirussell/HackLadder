@@ -122,6 +122,12 @@ examples = [
 ]
 
 [[rules]]
+name = "sponsor runner-up (Sponsor: ... 2nd Place)"
+tier = 3
+pattern = '^(?!.*\boverall\b)(?![^:]*(hack|track|general|main|core|open|theme|categor|division|place|prize|runner|finalist|1st|2nd|3rd|first|second|third))[^:]{2,40}:\s.*\b(2nd|3rd|second|third|runner[- ]?ups?|finalists?)\b'
+examples = ["Y Combinator: Build an Iconic YC Company - 2nd Place", "Regeneron: Runner-Up", "BitRobot Network: Best Robotics Hack - 3rd Place"]
+
+[[rules]]
 name = "overall runner-up / finalist"
 tier = 2
 pattern = '\b(2nd|3rd|second|third|runner[- ]?ups?|finalists?|top \d+)\b|^#[2-9] best hack$|^[2-9](nd|rd|th|do|er) (place|lugar)$'

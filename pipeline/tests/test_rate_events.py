@@ -8,6 +8,7 @@ from openskill.models import PlackettLuce
 
 from hackladder.rate.events import analyze
 from hackladder.rate.model import NON_PLACING, Event, Team, replay
+from hackladder.rate.published import publish
 
 
 def test_win_odds_use_the_models_noise_not_a_hindsight_fit() -> None:
@@ -22,6 +23,8 @@ def test_win_odds_use_the_models_noise_not_a_hindsight_fit() -> None:
         )
         for i in range(40)
     ]
-    rows, _series, noise = analyze(replay(events), {f"e{i}": "s" for i in range(40)})
+    rep = replay(events)
+    skill = publish(rep.snapshots, {e.id: e.ends_on for e in events}).skill
+    rows, _series, noise = analyze(rep, {f"e{i}": "s" for i in range(40)}, skill)
     assert noise == PlackettLuce().beta
     assert max(r.win_odds for r in rows) < 1000

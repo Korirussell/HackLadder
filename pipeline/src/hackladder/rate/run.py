@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -20,7 +21,8 @@ from hackladder.config import RatingConfig, load_rating_config
 from hackladder.db import Connection
 from hackladder.rate.crews import crews
 from hackladder.rate.events import analyze
-from hackladder.rate.model import Event, Team, display, prize_bonus, replay, team_rank
+from hackladder.rate.model import Event, Team, prize_bonus, replay, team_rank
+from hackladder.rate.published import PARAMETERS, publish
 from hackladder.rate.refresh import changed_page_tags
 from hackladder.rate.series import Edition, Series, group_editions
 
@@ -30,21 +32,23 @@ SCHOOL_TOP_N = 10
 # stored), so `hl rate --if-changed` rebuilds once after the deploy instead of skipping because
 # the data and config haven't changed. 2: display scale 200, win-odds noise beta, ratings.rank.
 # 3 is the school board (feat/school-board-shrinkage). 4: series grouped by event name.
-RATING_VERSION = 4
+# 5: the published score (rate/published.py) replaces mu - 3 sigma everywhere it is shown.
+RATING_VERSION = 5
 
 
-def board_order(rep: Any, hidden: set[Any], *, today: date, inactive_after_months: int) -> list[Any]:
+def board_order(
+    rep: Any, skill: Mapping[Any, float], hidden: set[Any], *, today: date, inactive_after_months: int
+) -> list[Any]:
     """Everyone on the live board, best first (§15 2026-11-04): every hacker with a rated event who
-    isn't hidden and competed within the inactivity window. Positions are exact: score, then the
-    unrounded conservative rating, then the most recent event, then the person id, so equal
-    scores never share a rank."""
+    isn't hidden and competed within the inactivity window. Positions are exact: unrounded
+    skill, then the most recent event, then the person id, so equal scores never share a rank."""
     year, month = divmod(today.year * 12 + today.month - 1 - inactive_after_months, 12)
     cutoff = date(year, month + 1, min(today.day, 28))
 
     def key(p: Any) -> tuple[Any, ...]:
-        r, s = rep.ratings[p], rep.stats[p]
+        s = rep.stats[p]
         last = s.last_event_on.toordinal() if s.last_event_on else 0
-        return (-display(r.mu, r.sigma), -(r.mu - 3 * r.sigma), -last, str(p))
+        return (-skill[p], -last, str(p))
 
     ladder = [
         p for p, s in rep.stats.items()
@@ -183,10 +187,13 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
     events, meta = load_events(conn, config)
     rep = replay(events)
     ends = {ev.id: ev.ends_on for ev in events}
+    published = publish(rep.snapshots, ends)
     series = group_editions(
         {hid: Edition(url, title, ends.get(hid)) for hid, (_, url, title) in meta.items()}
     )
-    event_rows, series_rows, noise = analyze(rep, {hid: group.slug for hid, group in series.items()})
+    event_rows, series_rows, noise = analyze(
+        rep, {hid: group.slug for hid, group in series.items()}, published.skill
+    )
     series_ids = _series_ids(conn, series)
 
     for table in (
@@ -200,12 +207,16 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
         conn.execute(f"truncate public.{table}_next")
 
     min_events = config.settings.provisional_min_events
-    scores = {p: display(r.mu, r.sigma) for p, r in rep.ratings.items()}
+    scores = {p: published.score(p) for p in rep.ratings}
     # Everyone is ranked from their first event; "provisional" (under min_events) is now only a
     # label, and school ratings still count only non-provisional hackers (§8.4).
     hidden = {r[0] for r in conn.execute("select id from public.people where hidden").fetchall()}
     ladder = board_order(
-        rep, hidden, today=date.today(), inactive_after_months=config.settings.inactive_after_months
+        rep,
+        published.skill,
+        hidden,
+        today=date.today(),
+        inactive_after_months=config.settings.inactive_after_months,
     )
     rank = {p: i + 1 for i, p in enumerate(ladder)}
     top_percent = {p: 100 * n / len(ladder) for p, n in rank.items()}
@@ -222,7 +233,7 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
         )  # fmt: skip
         cur.executemany(
             "insert into public.rating_history_next values (%s, %s, %s, %s, %s)",
-            [(h.person, h.event, h.ends_on, h.score_before, h.score_after) for h in rep.history],
+            [(h.person, h.event, h.ends_on, h.score_before, h.score_after) for h in published.history],
         )
         cur.executemany(
             "insert into public.hackathon_strength_next values (%s, %s, %s, %s, %s, %s, %s, %s)",
@@ -253,7 +264,14 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
         (
             len(rep.ratings),
             Jsonb(config.snapshot()),
-            Jsonb({"events": len(rep.snapshots), "noise": noise, "fingerprint": fingerprint}),
+            Jsonb(
+                {
+                    "events": len(rep.snapshots),
+                    "noise": noise,
+                    "fingerprint": fingerprint,
+                    "score": PARAMETERS,
+                }
+            ),
             run_row[0],
         ),
     )

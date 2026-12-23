@@ -4,7 +4,7 @@ import { showsClaim } from "@/components/os/nav";
 import { requestError } from "@/lib/add";
 import { isUnknownAccount } from "@/lib/claim";
 import { browserEvent, byDay, isBot, sameOrigin } from "@/lib/counts";
-import { skillRating } from "@/lib/format";
+import { climb } from "@/lib/format";
 import { visitorHash } from "@/lib/visitor";
 
 vi.mock("server-only", () => ({}));
@@ -79,8 +79,6 @@ describe("claiming", () => {
   });
 });
 
-it("shows skill on the rating scale", () => {
-  expect(skillRating(25)).toBe(1000);
-  expect(skillRating(26.5)).toBe(1300);
-  expect(skillRating(null)).toBeNull();
+it("shows climbs and never a loss", () => {
+  expect([climb(41), climb(0), climb(-12), climb(null)]).toEqual(["+41", "—", "—", "—"]);
 });

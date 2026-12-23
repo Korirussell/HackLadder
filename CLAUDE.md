@@ -494,14 +494,15 @@ The prototype in `pipeline/prototype/` is validated. Port its logic into `src/ha
 - A person on two projects at one event keeps only their best-placed one (`dedupe_people`).
 - **Field-size correction:** Plackett-Luce divides every update by c ≈ √(teams), which made a win at an 11-team event worth 3× one at a 150-team event. Each event's change in μ, and its shrink in σ, are scaled by `(teams / 50)^0.75` (`field_scale`, capped at 6), so a bigger field is worth more (§15).
 - **Extra prizes:** each placing prize after a team's best one adds a bonus (tier 1/2: 0.5, tier 3: 0.35, tier 4: 0.25, capped at 1; `prize_bonus`). It breaks ties within the best prize's tier and multiplies the team's μ gain by `1 + bonus × min(1, field_scale)` (§15).
-- Display score: `1000 + 200 × (μ − 3σ)`, so new hackers start at about 1000 and a single lucky win can't top the board.
-- Leaderboard eligibility: **one rated event** (owner's call, 2026-11-04; it was 3). Under 3 events a profile is labelled "based on N events" (`provisional`). Positions are exact: score, then unrounded μ − 3σ, then most recent event, then person id, stored in `ratings.rank` by the rating run.
+- **Published score** (`rate/published.py`, 2026-12-23): a layer over the replay that never feeds back into it. Everything shown comes from it: rating, rank, history, tiers, percentiles, share cards, school averages and "elite". Each person has a skill `s` (starts at 0) and an uncertainty (starts at 1). Each event sets a bar per prize level (1, 2, 4) so the expected number of teams above it equals the number that got there; results move members by their surprise under a normal model, divided by √(team size) and weighted by `field_scale` (capped at 1).
+- Display score: `1000 + 250 × max(0, s)`. It never goes below 1,000 and the site never shows a loss. Order uses the exact `s`.
+- Leaderboard eligibility: **one rated event** (owner's call, 2026-11-04; it was 3). Under 3 events a hacker is labelled "provisional" on the ladder and profile. Positions are exact: unrounded `s`, then most recent event, then person id, stored in `ratings.rank` by the rating run.
 
 ### 8.2 Event ranking (`prototype/analyze_events.py`)
 
 - Every entrant is judged by their **final** (hindsight) rating, conservatively (μ − 1σ), so first-timers count as unproven rather than as wildcards.
 - `win_odds` is the 1-in-N chance that a team at the global 90th percentile takes 1st against that exact field. It's computed exactly by numerical integration, with each team's performance noise set to OpenSkill's **β = 25/6** (no longer fitted; §15 2026-11-02).
-- `elite` is the number of entrants who end up in the global top 5%.
+- `elite` is the number of entrants who end up in the global top 5% by published score, among hackers with 3+ events. `field_mean` and `top_field` are average published scores.
 - **Event rating = 70% z(log1p(elite)) + 30% z(log(win_odds)).** Elite-heavy on purpose: win odds alone over-rated big online beginner jams whose regulars only ever play each other.
 - Series rating is the mean of edition z-scores, shrunk by n/(n+1).
 - `judging` is the rank correlation between pre-event team strength and finish. It's shown on event pages as context, not used in the rating.
@@ -525,6 +526,8 @@ School rating = mean score of the school's top 10 non-provisional hackers who we
 | Series rating vs true prestige | ≥ 0.80 | 0.88 |
 | Beginner jams in the event top 20 | 0 | 0 |
 | Planted synergy duo's rank among crews | top 10 | #1 |
+
+The published score has its own test, `tests/test_published_score.py`, over this world and a sparse one shaped like the live data (`rate/realistic_world.py`). It must beat μ − 3σ by 0.03, never lose to the smoothed placement rate, and not be farmable at small events. Don't loosen it.
 
 ### 8.6 Known issue to fix before launch (Phase 1 task)
 
@@ -818,6 +821,15 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - **Add yourself** allows 3 new usernames per visitor per day. The visitor is an HMAC of the day and IP address, erased after 24 hours. A forged direct call is still held by the 200 a day site cap.
   - **Failures** open one GitHub issue per workflow (`pipeline-alert.yml`). `hl crawl health` fails the weekly run if a job hasn't succeeded in 8 days, or if no event loaded in 8 days during September to November or February to April. Sentry is off until `SENTRY_DSN` is set, sends no request data, users or local variables, and adds nothing to the browser bundle.
   - **Share cards** no longer fail until the next restart when Google Fonts doesn't answer: they fall back to a built-in font and try again.
+- 2026-12-23: **A published score replaces μ − 3σ.** The old score lost to a plain placement rate in the original simulation, and σ never shrank, so small samples weren't discounted (known issue, 2026-10-20). `RATING_VERSION` 5.
+  - **New sparse world** (`rate/realistic_world.py`), matched to the snapshot: 92.5% of people under 3 events, median 51 teams, 60% of teams placing in fields under 15 and 12% over 250. How skill relates to coming back, choice of event and judging noise are assumptions.
+  - **Results** over 12 seeds not used for tuning (published / placement rate / old). Rank agreement with true skill for 3+ events, dense world: 0.692 / 0.664 / 0.613. Sparse world: 0.404 / 0.272 / 0.353. Top 50 who are truly in the top 5%, sparse: 76% / 41% / 53%. Top 50 with under 3 events: 24% / 4% / 35%, against 69% of the true top 50.
+  - **Real events**, going in: how often a team that placed was rated above one that didn't, for people with 1+ past events 0.600 / 0.588 / 0.587, with 2+ 0.603 / 0.589 / 0.593. With 5+ the placement rate is slightly ahead (0.632 against 0.621, 4,741 pairs). The gain on real data is small.
+  - **Tried and dropped:** half-and-half blends with the placement rate (better in the dense world, worse in the sparse one, because small events hand out placements freely); placements minus the event's placing share; a logistic curve, which barely separated 1st of 168 from any placement; full or equal credit per member (full credit put a solo one-event hacker at #7).
+  - **Farming:** ten 1sts at 11-team events scores 1.97 against 2.57 for a strong record at ten 150-team events.
+  - **Floors kept:** event rating 0.834, series and beginner-jam tests pass, planted duo unchanged. Win odds still use the replay.
+  - **On the snapshot:** 17 of the old top 50 stay, and hackers under 3 events in it go from 8 to 4. Kori moves from #28 to #7. Constants were fixed on simulated and aggregate data, not on anyone's rank.
+- 2026-12-23: Prize rules gain "sponsor runner-up", tier 3. "Y Combinator: … 2nd Place" was tier 2 while its 1st place was tier 3 (44 prizes on the snapshot). This changes the defaults only: the live rule is added at `/admin/prizes`.
 - 2026-10-23: Usage warnings (Vercel ISR writes at 75% of Hobby's 200k; Supabase Nano "depleting its Disk IO budget"). Diagnosis:
   - **Vercel:** about 80k crawlable URLs (70k profiles, mostly provisional, and 10k empty school pages) regenerated hourly and after every publish, with output that really changed: live counts in the chrome, ratings during the backfill.
   - **Supabase:** writes, not reads (100% cache hit, 1.6 GB of WAL since 2026-10-02). The sources were the backfill, about 2 full republishes a day, and no-op upserts (124k account rewrites).
@@ -850,12 +862,12 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
 
 ## 17. Glossary
 
-- **Rating / score:** displayed number, `1000 + 200(μ − 3σ)`.
-- **μ, σ:** OpenSkill skill estimate and its uncertainty.
-- **Provisional:** fewer than 3 rated events; ranked, with a "based on N events" label.
+- **Rating / score:** displayed number, `1000 + 250 × max(0, s)`, where `s` is the published skill (§8.1).
+- **μ, σ:** OpenSkill skill estimate and its uncertainty. Used for win odds, judging agreement and crews, not shown as a rating.
+- **Provisional:** fewer than 3 rated events; ranked, and labelled provisional.
 - **Rank tier:** the named band a rating falls in (Hello World … Legend, Hall of Fame for the top 100); admin-editable (§8.7).
 - **Event tier:** an admin's S/A/B/C label on a hackathon; a badge and filter, never a rating multiplier.
-- **Elite hacker:** global top 5% by conservative rating, with at least 3 events.
+- **Elite hacker:** global top 5% by published score, with at least 3 events.
 - **Win odds:** 1-in-N chance a 90th-percentile team wins a given event.
 - **Series:** all editions of one recurring hackathon.
 - **Account vs person:** a Devpost account vs a resolved human; one person can have several accounts.

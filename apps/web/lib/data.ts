@@ -90,15 +90,24 @@ export type LadderRow = {
   best_event_slug: string | null;
   best_event_title: string | null;
   best_prize: string | null;
+  provisional?: boolean;
 };
 
-export async function getLadder(page = 1, school: string | null = null, perPage = PER_PAGE): Promise<LadderRow[]> {
+export type LadderFilters = { school?: string; established?: boolean; activeYear?: number };
+
+export async function getLadder(page = 1, filters: LadderFilters = {}, perPage = PER_PAGE): Promise<LadderRow[]> {
   "use cache";
   cacheLife("published");
   cacheTag("ratings");
   return rpc<LadderRow[]>(
     "ladder",
-    { p_limit: perPage, p_offset: (page - 1) * perPage, ...(school ? { p_school: school } : {}) },
+    {
+      p_limit: perPage,
+      p_offset: (page - 1) * perPage,
+      ...(filters.school ? { p_school: filters.school } : {}),
+      ...(filters.established ? { p_established: true } : {}),
+      ...(filters.activeYear ? { p_active_year: filters.activeYear } : {}),
+    },
     [],
   );
 }

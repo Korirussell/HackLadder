@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Fragment, Suspense } from "react";
 
 import { Avatar } from "@/components/site/avatar";
-import { Button, Change, Empty, PageTitle, Prop } from "@/components/site/bits";
+import { Button, Climb, Empty, PageTitle, Prop } from "@/components/site/bits";
 import { CountClicks, CountView } from "@/components/site/counted";
 import { LoadingWin } from "@/components/site/loading";
 import { OwnerTheme } from "@/components/site/owner-theme";
@@ -18,7 +18,7 @@ import { toTheme } from "@/lib/theme";
 import { staticSlugs } from "@/lib/static-params";
 
 export async function generateStaticParams() {
-  return staticSlugs(async () => (await getLadder(1, null, 20)).map((r) => r.slug));
+  return staticSlugs(async () => (await getLadder(1, {}, 20)).map((r) => r.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/h/[slug]">): Promise<Metadata> {
@@ -54,6 +54,7 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
   if (!h) notFound();
   const r = h.rating;
   const username = h.usernames[0];
+  const hasPlaced = (r?.placements ?? 0) > 0;
   const ownerTheme = toTheme(h.profile_theme);
 
   return (
@@ -64,17 +65,17 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
         avatar={h.is_claimed ? <Avatar name={h.display_name} path={h.avatar_path} size={112} /> : undefined}
         chips={
           <>
+            {hasPlaced ? null : <Chip accent>{plural(h.events.length, "hackathon")}</Chip>}
             {h.rank ? (
-              <Chip accent>
+              <Chip accent={hasPlaced}>
                 #{num(h.rank)} of {num(h.board_size)}
               </Chip>
             ) : (
               <Chip>{r ? "Inactive" : "Unrated"}</Chip>
             )}
-            {/* Everyone is ranked from their first event; a small sample is labelled, not hidden. */}
-            {r?.provisional && <Chip>based on {plural(r.events, "event")}</Chip>}
+            {r?.provisional && <Chip>provisional: {plural(r.events, "event")}</Chip>}
             {h.tier && <Chip>{h.tier}</Chip>}
-            {topPercent(r?.percentile) && <Chip>{topPercent(r?.percentile)}</Chip>}
+            {hasPlaced && topPercent(r?.percentile) && <Chip>{topPercent(r?.percentile)}</Chip>}
             {h.school && (
               <Link href={`/s/${h.school.slug}`} className="sys inline-flex items-center rounded-full border border-line bg-win px-2.5 py-1 hover:border-ink">
                 {h.school.name}
@@ -109,35 +110,23 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
 
       <div className="grid grid-cols-[1.25fr_1fr] items-start gap-6 max-[980px]:grid-cols-1">
         <div className="grid gap-6">
-          <History h={h} />
+          {hasPlaced ? <History h={h} /> : <Record h={h} />}
           <TrophyCabinet h={h} />
           <EventLog h={h} />
         </div>
         <div className="grid gap-6">
           <Win title="properties">
-            <Prop label="grand prizes">{num(r?.grand_prizes ?? 0)}</Prop>
-            <Prop label="placed">
-              {num(r?.placements ?? 0)} of {num(r?.events ?? h.events.length)}
-            </Prop>
-            <Prop label="best win">
-              {h.best_win ? (
-                <Link href={`/e/${h.best_win.slug}`} className="hover:underline">
-                  {h.best_win.title}
-                </Link>
-              ) : (
-                "none yet"
-              )}
-            </Prop>
-            <Prop label="toughest win">
-              {h.toughest_win ? (
-                <Link href={`/e/${h.toughest_win.slug}`} className="hover:underline">
-                  {h.toughest_win.title}
-                  {h.toughest_win.win_odds ? ` · ${odds(h.toughest_win.win_odds)}` : ""}
-                </Link>
-              ) : (
-                "none yet"
-              )}
-            </Prop>
+            {hasPlaced ? (
+              <>
+                <Prop label="grand prizes">{num(r?.grand_prizes ?? 0)}</Prop>
+                <Prop label="placed">
+                  {num(r?.placements ?? 0)} of {num(r?.events ?? h.events.length)}
+                </Prop>
+                <Wins h={h} />
+              </>
+            ) : (
+              <Prop label="rating">{r ? num(r.score) : "unrated"}</Prop>
+            )}
             <Prop label="best crew">
               {h.best_crew ? (
                 <span>
@@ -202,6 +191,59 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
   );
 }
 
+function Wins({ h }: { h: HackerPage }) {
+  const best = h.best_win ?? h.toughest_win;
+  const toughest = h.toughest_win?.slug === best?.slug ? null : h.toughest_win;
+  return (
+    <>
+      {best && (
+        <Prop label="best win">
+          <Link href={`/e/${best.slug}`} className="hover:underline">
+            {best.title}
+          </Link>
+        </Prop>
+      )}
+      {toughest && (
+        <Prop label="toughest win">
+          <Link href={`/e/${toughest.slug}`} className="hover:underline">
+            {toughest.title}
+            {toughest.win_odds ? ` · ${odds(toughest.win_odds)}` : ""}
+          </Link>
+        </Prop>
+      )}
+    </>
+  );
+}
+
+function Record({ h }: { h: HackerPage }) {
+  const field = h.toughest_field;
+  return (
+    <Win title="hackathon_record" status={[h.active_since ? `active since ${monthYear(h.active_since)}` : "no events yet"]}>
+      <div className="grid grid-cols-2 border-b border-line [&>div]:p-[18px] [&>div:first-child]:border-r [&>div:first-child]:border-line">
+        <div>
+          <b className="stat block text-[56px] leading-none">{num(h.events.length)}</b>
+          <span className="sys text-[11px] text-muted">{h.events.length === 1 ? "hackathon entered" : "hackathons entered"}</span>
+        </div>
+        <div>
+          <b className="stat block text-[56px] leading-none">{num(h.teammate_count ?? h.teammates.length)}</b>
+          <span className="sys text-[11px] text-muted">teammates</span>
+        </div>
+      </div>
+      {field && (
+        <p className="p-[18px]">
+          <span className="sys block text-[11px] text-muted">toughest field</span>
+          <Link href={`/e/${field.slug}`} className="text-[24px] font-extrabold tracking-[-0.04em] hover:underline">
+            {field.title}
+          </Link>
+          <span className="block text-[14px] text-muted">
+            {plural(field.teams, "team")} · event rating {num(field.event_rating)}
+          </span>
+        </p>
+      )}
+    </Win>
+  );
+}
+
 function History({ h }: { h: HackerPage }) {
   const r = h.rating;
   const first = h.history[0]?.ends_on?.slice(0, 4);
@@ -219,7 +261,7 @@ function History({ h }: { h: HackerPage }) {
         </div>
         <div>
           <b className="stat block text-[40px] leading-none max-[980px]:text-[30px]">
-            <Change value={h.month_change} />
+            <Climb value={h.month_change} />
           </b>
           <span className="sys text-[11px] text-muted">this month</span>
         </div>
@@ -314,7 +356,7 @@ function EventLog({ h }: { h: HackerPage }) {
 }
 
 function change(e: HackerEvent) {
-  return e.change === null ? <span className="text-muted">unrated</span> : <Change value={e.change} />;
+  return e.change === null ? <span className="text-muted">unrated</span> : <Climb value={e.change} />;
 }
 
 function ProjectRow({ e }: { e: HackerEvent }) {

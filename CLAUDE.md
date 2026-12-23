@@ -565,7 +565,7 @@ The admin pages live at `/admin` (email magic-link sign-in at `/sign-in`). Every
 1. **No minors.** Exclude high-school hackathons entirely: MLH high-school events, titles or themes containing "high school", "HS", "middle school", "secondary", or "for teens". Keep an admin-editable `excluded_hackathons` list. If a person's only events are excluded, they don't exist on HackLadder. **When in doubt, exclude.**
 2. **Public data only.** Profiles are auto-created only from what a person already published on Devpost: username, display name, projects and prizes. No emails, no avatars pulled from anywhere (render initials), no location unless the person adds it. A claimed owner may upload their own photo (owner's call, 2026-10-21): re-encoded in the browser to a 512px WebP (which drops EXIF/GPS), max 1 MB, stored in the `avatars` bucket in a folder only they can write, and shown only while the profile is claimed.
 3. **No LinkedIn scraping, ever.** LinkedIn, GitHub and website links come only from the owner after claiming.
-4. **"Remove me" is instant and unconditional.** It's available without an account through the bio-code check, and it hides the person everywhere. Their past results still count for opponents' ratings, but they're shown as "Hidden hacker".
+4. **"Remove me" is instant and unconditional.** It's available without an account and hides the person everywhere at once. A bio code makes it permanent; an unverified request ends after 14 days. Their past results still count for opponents' ratings, but they're shown as "Hidden hacker".
 5. **Corrections are easy** and reviewed within a week. Every profile has a "Something wrong?" link.
 6. **Recruiter features** only ever show people who claimed their profile **and** opted in.
 7. Respect Devpost: polite crawling (§6.2), link back to the original Devpost project and profile on every page, and never present Devpost content as our own. Ask Devpost and MLH for written permission **before** any launch or added crawling (`docs/outreach/`, 2026-12-23).
@@ -594,7 +594,8 @@ All public pages are statically generated with ISR (revalidated on publish throu
 | `/claim` | Claim flow (§11) |
 | `/add`, `/add/[username]` | Add yourself by Devpost username, and the request's live status (spec 2026-10-29-find-yourself). Both noindex and disallowed in robots.txt. Status JSON at `/api/add/[username]` (uncached). |
 | `/me` | Signed-in owner dashboard: edit links, bio, school; **profile theme picker** (Sakura or Midnight, or follow the visitor's device, with a live preview of profile and share card); manage merges; corrections status; hide profile; email preferences |
-| `/remove` | No-login removal through the bio code |
+| `/remove` | No-login removal: hides at once, permanent with a bio code |
+| `/privacy` | Privacy notice (draft) |
 | `/og/h/[slug]`, `/og/s/[slug]`, `/og/e/[slug]` | 1200×630 share cards styled as an OS window on the warped grid: giant rank numeral, name, rating, "Top 3%", best win. Profiles render in their owner's `profile_theme`. |
 | `/upcoming` (Phase 2) | Upcoming events with field-strength forecasts and, for signed-in claimed users, "your odds" |
 
@@ -667,8 +668,8 @@ Work top to bottom. Check items off here as they're done.
 
 ### Phase 3: Claim and trust
 - [x] Auth, claim flow, merges, `/me` (with the profile theme picker), `/remove`, corrections plus `/admin/corrections`
-- [ ] Pipeline applies approved `remove_project` / `add_to_project` corrections in `hl rate` (today an admin fixes the input by hand)
-- [ ] GitHub OAuth sign-in (needs the provider enabled in Supabase)
+- [x] Pipeline applies approved project and prize corrections in `hl rate`
+- [x] GitHub claiming (off until the provider is enabled in Supabase)
 - [ ] Emails: claim confirmation, weekly "you moved" digest (opt-in)
 
 ### Phase 4: Launch
@@ -840,6 +841,12 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - **GitHub claiming:** `claim_with_github()` compares the username in Supabase's verified GitHub identity with the GitHub link on the Devpost profile, inside Postgres and under the same 5 checks an hour. The sign-in must be under an hour old, because GitHub usernames can change hands. Off until `NEXT_PUBLIC_GITHUB_SIGN_IN=1`.
   - **Result emails:** `hl email results` is a dry run; `--send` needs `RESEND_API_KEY` and `EMAIL_FROM`. Opt-in, one per person per event, nothing for events rated before opting in. `email_settings` has a row per person who changed the setting, `result_emails` a row per person per event: under 1 MB at 1,000 opted-in hackers.
   - **Recaps** at `/e/[slug]/recap` name only winners, the five biggest climbs among people who placed, and crews. **Head to head** at `/compare/[a]/[b]` isn't indexed.
+- 2026-12-23: **Trust and privacy** (phase 4).
+  - **Removal hides first.** `request_removal()` hides an unclaimed profile at once. A bio code makes it permanent; otherwise the rating run brings it back after 14 days, and it can't be hidden unverified again for 90. Limits: 2 a day per visitor, 50 site-wide. Claimed profiles are only hidden by their owner. `removal_requests` holds one row per request, well under 1 MB.
+  - **Never-placed profiles aren't indexed**, whatever their event count (page metadata and `sitemap_entries()`).
+  - **Duplicates:** nothing had ever filled `merge_candidates`. `find_duplicates()` runs after each rating run and lists accounts with the same full name that share a teammate or a project, unless they were on rival projects at one event. The snapshot has 1,210 pairs (264 kB, 2.2 s). Admins decide at `/admin/duplicates`; owners see theirs on `/me`.
+  - **Corrections apply themselves.** An approved project or prize fix is stored on the correction (`project_id`, `prizes`) and applied to the inputs at the start of every rating run, so a later crawl can't undo it (`rate/corrections.py`).
+  - `/privacy` is a draft. `docs/privacy/open-questions.md` lists what a lawyer has to answer.
 - 2026-10-23: Usage warnings (Vercel ISR writes at 75% of Hobby's 200k; Supabase Nano "depleting its Disk IO budget"). Diagnosis:
   - **Vercel:** about 80k crawlable URLs (70k profiles, mostly provisional, and 10k empty school pages) regenerated hourly and after every publish, with output that really changed: live counts in the chrome, ratings during the backfill.
   - **Supabase:** writes, not reads (100% cache hit, 1.6 GB of WAL since 2026-10-02). The sources were the backfill, about 2 full republishes a day, and no-op upserts (124k account rewrites).

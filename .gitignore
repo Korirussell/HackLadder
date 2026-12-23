@@ -28,3 +28,7 @@ Thumbs.db
 .idea/
 .vscode/
 .venv-dev/
+
+# playwright
+apps/web/test-results/
+apps/web/playwright-report/

@@ -513,7 +513,7 @@ A crew is two or more people who were on the same team at 2 or more events (`rat
 
 ### 8.4 Schools
 
-School rating = mean score of the school's top 10 non-provisional hackers who were active this season (Aug–Jul). A school needs at least 5 rated members to appear.
+School rating = the mean of the school's top 10 hackers on the live board who were active that season (Aug–Jul), padded with 5 imaginary new hackers at 1,000 (`school_score`): (sum of top ≤10 + 5 × 1000) / (n + 5). A school appears from its first rated hacker, and the board labels schools with fewer than 3 ("based on N hackers"). (2026-12-16; it was the top 10 non-provisional hackers with at least 5 members, which left the board empty.)
 
 ### 8.5 Validation: the simulation is a regression test
 
@@ -540,6 +540,8 @@ The published score has its own test, `tests/test_published_score.py`, over this
 Pick whichever raises hacker correlation the most without breaking the other floors, and log the decision in §15.
 
 **2026-10-20:** (a) was tried on top of the field-size correction (strength factor exp(α·(top-10% pre-event μ−σ − global 90th pct)), α 0.5 to 1.5): hacker correlation fell from 0.62 to 0.55–0.59, so it was not adopted. The field-size correction alone raised it from 0.59 to 0.62. (b) and (c) are still open.
+
+**2026-12-16:** with the field-size correction in place, the simulation no longer shows the inflation: of 231 hackers whose every event was a beginner jam, **0** reach the top 5% by rating (0 truly belong there). (b) as a gain cap shrinking gains by exp(−(μ − field mean μ)/D) gave hacker correlation 0.602 / 0.616 / 0.620 for D = 2 / 4 / 8 (baseline 0.622) and event correlation 0.808–0.829 (baseline 0.840). A first-timer discount (gains × (1 − a × share of first-time entrants), a = 0.3 / 0.5 / 0.8) gave 0.621 / 0.620 / 0.619. Neither was adopted. Live ratings also count only in-person MLH events by default (§8.7), which keeps most beginner online jams out. Revisit only if the live board shows jam-only hackers near the top.
 
 ---
 
@@ -861,6 +863,7 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - Loaders skip unchanged accounts, projects, prizes, teams and hackathons.
 
   Incremental rating recompute was rejected: the full replay is what makes ratings reproducible.
+- 2026-12-16: **School boards shrink toward a new hacker instead of requiring 5 members** (owner's call). The board showed 0 schools: a school needed 5 claimed, non-provisional hackers active this season. Now everyone on the live board counts and a school's score is (top ≤10 scores + 5 × 1000) / (n + 5) (§8.4), a Bayesian average, so one 1,500 hacker scores ~1,083 and can't beat five 1,300 hackers (1,150). Schools with under 3 hackers are labelled, not hidden.
 - 2026-10-15: The domain is www.hackladder.com (apex redirects to www). Hosting: Vercel for `apps/web` (root directory `apps/web`), Supabase for data and auth, GitHub Actions for the scheduled pipeline, and a laptop for the multi-day backfill. Production env vars: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_SITE_URL=https://www.hackladder.com, GITHUB_DISPATCH_TOKEN, and optionally REVALIDATE_SECRET (also a GitHub Actions secret).
 - 2026-12-16: **/upcoming gets format and country filters and calendar exports.** The filters run in the browser over the cached list (≤120 events), so the page stays one cached render instead of one per filter combination. `upcoming_events` also returns the MLH country code (migration `20261228000100`). Each event links to a Google Calendar template (no server work), and `/upcoming/calendar.ics` is a subscribable iCalendar feed, CDN-cached for an hour (`lib/ics.ts`). Still to come: a "how hard this event usually is" badge from past editions, which needs upcoming MLH events linked to their series.
 - 2026-10-14: The web app is a standalone pnpm project in `apps/web` (no root workspace yet). There's one JS package; add a workspace when a second one appears.

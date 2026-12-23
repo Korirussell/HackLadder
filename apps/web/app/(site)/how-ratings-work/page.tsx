@@ -122,8 +122,10 @@ export default async function Method() {
           <p>
             A crew is two or more people who were on the same team at two or more events. Crew score = (placements + 1)/(events
             + 4) + 0.5 × overperformance × events/(events + 3), where overperformance is how far the team finished above what its
-            ratings predicted. A school&apos;s rating is the mean of its top 10 ranked hackers who were active that season, and a school
-            needs five rated hackers to appear. Schools come only from hackers who claimed their profile.
+            ratings predicted. A school&apos;s rating averages its top 10 hackers who were active that season together with five
+            new-hacker scores (1,000), so a school appears from its first rated hacker but one big win can&apos;t top the board: one
+            1,500 hacker scores about 1,083, five 1,300 hackers score 1,150. Schools come only from hackers who claimed their
+            profile.
           </p>
         </MathNote>
 

@@ -149,7 +149,7 @@ Two families, each with one job:
   - Middle: nav items Hackers, Schools, Events, Upcoming, Crews, Method. The active item takes `--select`.
   - Right: the **countdown in timecode format** `DD:HH:MM:SS` to the next big event, with an accent dot. It replaces Brand Appart's local clock.
 - **Desktop icons** (fixed, left): the Brand Appart rail, reskinned. Each is a 52px rounded tile with a lowercase label under it: hackers, schools, events, crews, profile. The current page's tile takes `--select`.
-- **Claim button:** fixed top-right below the menu bar, in ink.
+- **Claim button:** fixed top-right below the menu bar, in ink. Hidden on pages with their own claim step; signed-in owners see "Your profile" (`components/os/claim-button.tsx`).
 - **Windows:** every block of content lives in a window.
   - The title bar has three lights (the first in accent), a file-style title (`search.app`, `~/ladder`, `rating_history`, `treehacks_2026.mov`) and right-aligned meta.
   - An optional status bar at the bottom reads like an OS: "1 of 412,880 selected", "page 1 / 8,258".
@@ -168,7 +168,7 @@ Two families, each with one job:
   - The rating column is in mono with the monthly change beneath it.
   - The status bar shows the selection and page.
 - **Bar list** (schools): rank, name, a 6px track and a value.
-- **Media-player card** (events): a `.mov` title, a screen with a mini warped grid and big "1 in N" odds, the title, a meta line, and transport controls (play button, timecode, scrub bar). The featured card gets a 2px accent outline.
+- **Media-player card** (events): a `.mov` title, a screen with a mini warped grid, the big event rating and the "1 in N" odds beneath, the title, a meta line, and transport controls (play button, timecode, scrub bar). The featured card gets a 2px accent outline.
 - **Event page:**
   - A big screen window with the odds.
   - A **timeline track** (kickoff, judging, winners) with timecode ticks.
@@ -430,7 +430,7 @@ Migrations live in `supabase/migrations/`. Everything below is the target. The p
 ### 7.3 Core entities
 
 - `hackathons(id, source, source_id, slug, title, url, organization, location, is_online, starts_on, ends_on, registrations, prize_total_usd, themes jsonb, is_mlh, is_high_school, series_id → event_series, winners_announced)`
-- `event_series(id, slug, name)`. Groups editions: treehacks-2024 and treehacks-2025 go to `treehacks`. Use the prototype's `series_key()` and allow manual overrides in `series_overrides`.
+- `event_series(id, slug, name)`. Groups editions: treehacks-2024 and treehacks-2025 go to `treehacks`. Editions are grouped by title, then by address (`rate/series.py`), with manual overrides in `series_overrides`.
 - `projects(id, source, source_id /*slug*/, hackathon_id, title, tagline, is_winner, built_with text[], description text)`
 - `prizes_won(project_id, prize_name, tier smallint)`
 - `accounts(id, source, source_id /*devpost username*/, display_name, school_raw, location_raw, person_id → people)`. One row per Devpost account.
@@ -565,7 +565,7 @@ The admin pages live at `/admin` (email magic-link sign-in at `/sign-in`). Every
 4. **"Remove me" is instant and unconditional.** It's available without an account through the bio-code check, and it hides the person everywhere. Their past results still count for opponents' ratings, but they're shown as "Hidden hacker".
 5. **Corrections are easy** and reviewed within a week. Every profile has a "Something wrong?" link.
 6. **Recruiter features** only ever show people who claimed their profile **and** opted in.
-7. Respect Devpost: polite crawling (§6.2), link back to the original Devpost project and profile on every page, and never present Devpost content as our own. Email Devpost about the project **after** launch (owner's call, 2026-10-14).
+7. Respect Devpost: polite crawling (§6.2), link back to the original Devpost project and profile on every page, and never present Devpost content as our own. Ask Devpost and MLH for written permission **before** any launch or added crawling (`docs/outreach/`, 2026-12-23).
 
 ---
 
@@ -693,6 +693,7 @@ uv run hl config show                              # the config the next rating 
 uv run hl schools load                             # universities for the /me school picker (safe to rerun)
 uv run pytest -m db                                # tests needing DATABASE_URL (a migrated Postgres)
 uv run hl crawl list [--incremental] [--max-pages N] [--restart]  # full crawl resumes from its checkpoint
+uv run hl crawl health                         # exits 1 if the weekly crawl isn't working
 uv run hl mlh crawl && uv run hl mlh match    # MLH seasons, then match them to Devpost (review at /admin/mlh)
 uv run hl crawl events [--limit N] [--slug S]  # galleries + projects for in-scope events, resumable
 uv run hl add lookup [--username U]            # add yourself: read waiting requests' portfolios and queue their events (no lock)
@@ -808,6 +809,15 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - **Each profile linked its share card** (`/og/h/<slug>`) as a plain link, so crawlers walking profiles rendered a PNG per profile, and the card was cached at the CDN for one day. The link is `nofollow`, cards are cached a week (the weekly refresh), and robots.txt keeps `/og/` from everyone but link-preview bots (Twitterbot, facebookexternalhit, LinkedInBot, Slackbot, Discordbot, WhatsApp, TelegramBot, redditbot, Applebot).
   - **`/corrections/new` and `/claim?u=` were prefetched** on every profile view (Next prefetches links in view) and followable by crawlers; both are `nofollow` with prefetch off.
   - OAI-SearchBot, ChatGPT-User and PerplexityBot are no longer disallowed, so the site can be cited by AI search; training crawlers still are.
+- 2026-12-23: **Measure and correct** (phase 1 of `docs/improvement-plan.md`). Rating math unchanged; `RATING_VERSION` is 4 because series changed (3 is used on the school-board branch).
+  - **Series** are grouped by title, then by address, instead of by address alone. On the real snapshot (1,322 events in scope), 674 series became 467 and one-edition series went from 448 to 226; Cal Hacks and HackUTD are one series each. Leftovers go in `series_overrides`.
+  - **Podium:** event pages order winners by overall place, then tracks, sponsors and tech prizes (`lib/podium.ts`), never by name. At Cal Hacks 12.0 the page had shown the overall 1st, a sponsor's 2nd place and a sponsor prize; it now shows overall 1st, 2nd and 3rd. This is display only.
+  - **Best win** is the placement with the largest rating gain. The hardest event placed at is now "toughest win".
+  - **Hardest to win** keeps its order (70% elite, 30% odds) and shows the event rating first, since the order never matched the odds beside it.
+  - **Daily counts** in `site_counts`: one row per day and event, at most 6 a day (about 2,200 rows and under 1 MB a year). No usernames, queries or visitor ids. Known bots are left out, but `count_event` is public, so treat totals as estimates.
+  - **Add yourself** allows 3 new usernames per visitor per day. The visitor is an HMAC of the day and IP address, erased after 24 hours. A forged direct call is still held by the 200 a day site cap.
+  - **Failures** open one GitHub issue per workflow (`pipeline-alert.yml`). `hl crawl health` fails the weekly run if a job hasn't succeeded in 8 days, or if no event loaded in 8 days during September to November or February to April. Sentry is off until `SENTRY_DSN` is set, sends no request data, users or local variables, and adds nothing to the browser bundle.
+  - **Share cards** no longer fail until the next restart when Google Fonts doesn't answer: they fall back to a built-in font and try again.
 - 2026-10-23: Usage warnings (Vercel ISR writes at 75% of Hobby's 200k; Supabase Nano "depleting its Disk IO budget"). Diagnosis:
   - **Vercel:** about 80k crawlable URLs (70k profiles, mostly provisional, and 10k empty school pages) regenerated hourly and after every publish, with output that really changed: live counts in the chrome, ratings during the backfill.
   - **Supabase:** writes, not reads (100% cache hit, 1.6 GB of WAL since 2026-10-02). The sources were the backfill, about 2 full republishes a day, and no-op upserts (124k account rewrites).
@@ -833,7 +843,7 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
 - ~~**Analytics:**~~ Vercel Web Analytics (decided 2026-10-15; `<Analytics />` in the root layout). Page views are free; custom events (search, claim_started, ...) need a paid Vercel plan, so revisit when Phase 4 adds them.
 - ~~**Mobile nav:**~~ a menu button in the menu bar opens a sheet of links (§4.3, 2026-10-29; the bottom bar is gone).
 - ~~**Domain:**~~ **www.hackladder.com** (bought 2026-10-15). The apex hackladder.com redirects to www. Site URL, Supabase auth redirects and the Resend sending domain all use it.
-- ~~**Devpost outreach:** before launch or after.~~ After launch (§9.7).
+- ~~**Devpost outreach:** before launch or after.~~ Before (§9.7, 2026-12-23).
 - ~~**Season definition:**~~ Aug–Jul academic year (decided 2026-10-14).
 
 ---

@@ -50,7 +50,7 @@ async function Claim({ searchParams }: Pick<PageProps<"/claim">, "searchParams">
     return (
       <Win title="claim.app" status={["step 1 of 3", "sign in"]}>
         <div className="grid gap-4 p-[22px]">
-          <p>First, sign in. We&apos;ll email you a link; it works once.</p>
+          <p>First, sign in. We&apos;ll email you a code and a link. Either one signs you in.</p>
           <div>
             <Button href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in to claim</Button>
           </div>

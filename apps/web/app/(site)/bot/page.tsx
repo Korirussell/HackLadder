@@ -14,12 +14,13 @@ export default function BotPage() {
         <p className="text-sub">HackLadder ranks hackathon results. Our crawler reads public results pages to build those rankings.</p>
         <p>
           <b>What it reads.</b> Public hackathon listings, project galleries and project pages on Devpost, and Major League
-          Hacking&apos;s public season schedules. Nothing behind a login, and never personal contact details.
+          Hacking&apos;s public season schedules. When someone adds, claims or removes a profile, it also reads that person&apos;s
+          public Devpost page. Nothing behind a login, and never personal contact details.
         </p>
         <p>
           <b>How politely.</b> One request at a time, at least 1.5 seconds apart. It honors robots.txt, backs off on errors
-          and rate limits, and keeps a copy of every page so it never has to fetch the same page twice. After the first
-          crawl, it checks for new results once a week.
+          and rate limits, and keeps a copy of every page so it never has to fetch the same page twice. It checks
+          for new results every day.
         </p>
         <p>
           <b>It identifies itself</b> as <code>HackLadderBot/1.0 (+https://hackladder.com/bot)</code>.

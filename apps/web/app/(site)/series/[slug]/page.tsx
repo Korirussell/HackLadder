@@ -47,14 +47,14 @@ async function Series({ params }: Pick<PageProps<"/series/[slug]">, "params">) {
         chips={
           <>
             <Chip accent>{plural(s.editions.length, "edition")}</Chip>
-            {s.strength?.rating != null && <Chip>series rating {s.strength.rating.toFixed(2)}</Chip>}
+            {s.strength?.rating != null && <Chip>series rating {num(s.strength.rating)}</Chip>}
             {s.strength?.best_slug && <Chip>hardest: {s.strength.best_title}</Chip>}
           </>
         }
       >
         {s.name}
       </PageTitle>
-      <Win title="editions" meta="newest first" status={["event rating: 70% elite count, 30% win odds", `${num(rated.length)} rated`]}>
+      <Win title="editions" meta="newest first" status={["event rating: mostly elite entrants, partly odds", `${num(rated.length)} rated`]}>
         {s.editions.length ? (
           s.editions.map((e) => (
             <div
@@ -76,7 +76,10 @@ async function Series({ params }: Pick<PageProps<"/series/[slug]">, "params">) {
                   <i className="block h-full rounded-[3px] bg-ink" style={{ width: `${Math.max(4, (100 * (e.event_rating - min)) / (max - min || 1))}%` }} />
                 )}
               </span>
-              <span className="sys text-right font-semibold">{odds(e.win_odds)}</span>
+              <span className="sys text-right font-semibold">
+                {num(e.event_rating)}
+                <span className="block text-[12px] font-normal text-muted">{odds(e.win_odds)}</span>
+              </span>
             </div>
           ))
         ) : (

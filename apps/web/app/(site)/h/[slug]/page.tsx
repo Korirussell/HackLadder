@@ -5,6 +5,7 @@ import { Fragment, Suspense } from "react";
 
 import { Avatar } from "@/components/site/avatar";
 import { Button, Change, Empty, PageTitle, Prop } from "@/components/site/bits";
+import { CountClicks, CountView } from "@/components/site/counted";
 import { LoadingWin } from "@/components/site/loading";
 import { OwnerTheme } from "@/components/site/owner-theme";
 import { RatingChart } from "@/components/site/rating-chart";
@@ -58,6 +59,7 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
   return (
     <>
       {ownerTheme && <OwnerTheme theme={ownerTheme} />}
+      <CountView key={h.slug} event="profile_view" />
       <PageTitle
         avatar={h.is_claimed ? <Avatar name={h.display_name} path={h.avatar_path} size={112} /> : undefined}
         chips={
@@ -93,6 +95,18 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
         {h.display_name}
       </PageTitle>
 
+      {!h.is_claimed && username && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-win border border-line bg-win px-[22px] py-4 shadow-win">
+          <p>
+            <b className="text-[18px] font-extrabold tracking-[-0.03em]">Is this you?</b>{" "}
+            <span className="text-muted">Claim it to add your photo, links and school.</span>
+          </p>
+          <Button href={`/claim?u=${encodeURIComponent(username)}`} nofollow>
+            Claim this profile
+          </Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-[1.25fr_1fr] items-start gap-6 max-[980px]:grid-cols-1">
         <div className="grid gap-6">
           <History h={h} />
@@ -104,6 +118,15 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
             <Prop label="grand prizes">{num(r?.grand_prizes ?? 0)}</Prop>
             <Prop label="placed">
               {num(r?.placements ?? 0)} of {num(r?.events ?? h.events.length)}
+            </Prop>
+            <Prop label="best win">
+              {h.best_win ? (
+                <Link href={`/e/${h.best_win.slug}`} className="hover:underline">
+                  {h.best_win.title}
+                </Link>
+              ) : (
+                "none yet"
+              )}
             </Prop>
             <Prop label="toughest win">
               {h.toughest_win ? (
@@ -164,17 +187,14 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
           </Win>
 
           <div className="flex flex-wrap gap-2.5 rounded-win border border-line bg-win p-[22px] shadow-win">
-            <Button href={`/og/h/${h.slug}`} external nofollow>
-              Share rank card
-            </Button>
+            <CountClicks event="share">
+              <Button href={`/og/h/${h.slug}`} external nofollow>
+                Share rank card
+              </Button>
+            </CountClicks>
             <Button href={`/corrections/new?person=${encodeURIComponent(h.slug)}`} alt nofollow>
               Something wrong?
             </Button>
-            {!h.is_claimed && username && (
-              <Button href={`/claim?u=${encodeURIComponent(username)}`} alt nofollow>
-                This is me
-              </Button>
-            )}
           </div>
         </div>
       </div>
@@ -190,7 +210,7 @@ function History({ h }: { h: HackerPage }) {
     <Win
       title="rating_history"
       meta={first ? (first === lastYear ? first : `${first} → ${lastYear}`) : undefined}
-      status={["conservative rating: μ − 3σ", `last event: ${monthYear(r?.last_event_on)}`]}
+      status={["everyone starts at 1,000", `last event: ${monthYear(r?.last_event_on)}`]}
     >
       <div className="grid grid-cols-3 [&>div]:border-r [&>div]:border-line [&>div]:p-[18px] [&>div:last-child]:border-r-0">
         <div>

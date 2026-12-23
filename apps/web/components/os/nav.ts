@@ -30,3 +30,9 @@ export function isCurrent(href: string, pathname: string): boolean {
   };
   return (sections[href] ?? [href]).some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`));
 }
+
+const HAS_OWN_CLAIM = ["/h/", "/claim", "/me", "/sign-in", "/admin", "/remove"];
+
+export function showsClaim(pathname: string): boolean {
+  return !HAS_OWN_CLAIM.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`));
+}

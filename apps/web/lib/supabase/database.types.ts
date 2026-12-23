@@ -68,6 +68,7 @@ export type Database = {
           status: string
           updated_at: string
           username: string
+          visitor: string | null
         }
         Insert: {
           attempts?: number
@@ -78,6 +79,7 @@ export type Database = {
           status?: string
           updated_at?: string
           username: string
+          visitor?: string | null
         }
         Update: {
           attempts?: number
@@ -88,6 +90,7 @@ export type Database = {
           status?: string
           updated_at?: string
           username?: string
+          visitor?: string | null
         }
         Relationships: []
       }
@@ -1778,6 +1781,12 @@ export type Database = {
         }
         Relationships: []
       }
+      site_counts: {
+        Row: { day: string; event: string; total: number }
+        Insert: { day?: string; event: string; total?: number }
+        Update: { day?: string; event?: string; total?: number }
+        Relationships: []
+      }
     }
     Views: {
       hackathon_scope: {
@@ -2491,6 +2500,7 @@ export type Database = {
           website_url: string
         }[]
       }
+      count_event: { Args: { p_event: string }; Returns: undefined }
       provisional_count: { Args: never; Returns: number }
       publish_gold: { Args: never; Returns: undefined }
       rank_tier: {
@@ -2498,7 +2508,7 @@ export type Database = {
         Returns: string
       }
       request_add: {
-        Args: { p_username: string }
+        Args: { p_username: string; p_visitor?: string }
         Returns: {
           is_new: boolean
           status: string

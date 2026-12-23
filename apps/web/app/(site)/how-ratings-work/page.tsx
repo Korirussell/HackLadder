@@ -57,7 +57,7 @@ export default async function Method() {
               they let the same project be resubmitted to farm results. High-school events never count, and their entrants are
               never shown.
             </p>
-            <p>Ratings are rebuilt from scratch every Monday from public Devpost results. Nobody edits a rating by hand.</p>
+            <p>Ratings are rebuilt from scratch, usually every day, from public Devpost results. Nobody edits a rating by hand.</p>
           </div>
         </Win>
 
@@ -159,7 +159,7 @@ export default async function Method() {
           <div className="grid gap-3 p-[22px]">
             <p>
               Profiles are made only from what you already published on Devpost: your username, display name, projects and prizes.
-              No emails, no photos, no LinkedIn. Every page links back to Devpost.
+              We never collect emails, photos or LinkedIn profiles. A photo or link appears only if you add it after claiming. Every page links back to Devpost.
             </p>
             <p>
               Something wrong? Every profile has a <b>Something wrong?</b> button. Want off HackLadder?{" "}

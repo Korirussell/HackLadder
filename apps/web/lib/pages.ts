@@ -46,6 +46,7 @@ export type HackerPage = {
   trophies?: Trophy[]; // absent from pages cached before migration 20261021000100
   teammates: { slug: string; name: string; events: number }[];
   best_crew: { members: { slug: string; name: string }[]; events: number; score: number | null } | null;
+  best_win?: { slug: string; title: string; prize: string; win_odds: number | null } | null;
   toughest_win: { slug: string; title: string; prize: string; win_odds: number | null } | null;
   active_since: string | null;
 };

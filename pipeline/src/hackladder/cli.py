@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
+import httpx
 import psycopg
 import typer
 
@@ -24,6 +25,7 @@ from hackladder.crawl.events import crawl_events
 from hackladder.crawl.health import crawl_problems
 from hackladder.crawl.http import PoliteClient
 from hackladder.crawl.listing import crawl_list, search_mlh_events
+from hackladder.emails import results as result_emails
 from hackladder.errors import start_error_reports
 from hackladder.mlh import apply_matches, crawl_mlh_seasons
 from hackladder.parse import ParseError, ProjectPage, parse_project
@@ -347,6 +349,29 @@ def crawl_health_command() -> None:
     if found:
         raise typer.Exit(1)
     typer.echo("The crawl is healthy.")
+
+
+email_app = typer.Typer(no_args_is_help=True, help="Emails to claimed hackers who opted in.")
+app.add_typer(email_app, name="email")
+
+
+@email_app.command("results")
+def email_results(
+    send: Annotated[bool, typer.Option("--send", help="Send them. Without this, only counts them.")] = False,
+) -> None:
+    """Email opted-in hackers once per newly rated event. A dry run unless --send is given."""
+    with db.connect() as conn:
+        waiting = result_emails.due(conn)
+        sender = result_emails.sender_from_environment()
+        if not send or sender is None:
+            reason = "dry run" if not send else "RESEND_API_KEY and EMAIL_FROM aren't set"
+            typer.echo(f"{len(waiting)} result emails waiting. None sent: {reason}.")
+            return
+        with httpx.Client(timeout=20) as client:
+            pause = result_emails.SECONDS_BETWEEN_SENDS
+            typer.echo(
+                f"{result_emails.send(conn, waiting, sender, client, pause=pause)} result emails sent."
+            )
 
 
 add_app = typer.Typer(

@@ -14,6 +14,7 @@ import pytest
 from hackladder.rate.crews import crews
 from hackladder.rate.events import EventRow, SeriesRow, analyze, series_key, spearman
 from hackladder.rate.model import Replay, display, replay
+from hackladder.rate.published import publish
 from hackladder.rate.simulation import DUO, World, simulate
 
 
@@ -29,7 +30,11 @@ class Outcome:
 def outcome() -> Outcome:
     world = simulate()
     rep = replay(world.events)
-    rows, series, _noise = analyze(rep, {e: series_key(world.url[e], world.series[e]) for e in world.url})
+    rows, series, _noise = analyze(
+        rep,
+        {e: series_key(world.url[e], world.series[e]) for e in world.url},
+        publish(rep.snapshots, {e.id: e.ends_on for e in world.events}).skill,
+    )
     return Outcome(world, rep, rows, series)
 
 

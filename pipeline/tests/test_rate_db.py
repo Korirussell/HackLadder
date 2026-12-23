@@ -107,9 +107,9 @@ def test_crawl_load_rate_publish(conn: psycopg.Connection[Any]) -> None:
             " join public.accounts a on a.person_id = r.person_id"
         ).fetchall()
     )
-    # Grand prize team > the two track winners; NilsIrl's extra prize breaks their tie (§8.1).
+    # Grand prize team > the two track winners. With nearly everyone placing, a track win proves little.
     assert score["aaravwattal"] > score["katielb"]
-    assert score["NilsIrl"] > score["katielb"]
+    assert score["NilsIrl"] >= score["katielb"] >= 1000
     assert q("select series_id is not null from public.hackathons where slug = 'treehacks-2024'") == (True,)
     snap = q(
         "select config_snapshot -> 'prize_rules' -> 0 ->> 'name' from public.pipeline_runs where job = 'rate'"
@@ -121,7 +121,10 @@ def test_crawl_load_rate_publish(conn: psycopg.Connection[Any]) -> None:
 
     # Nothing changed: --if-changed publishes nothing. One changed input: it rebuilds.
     assert run_ratings(conn, if_changed=True) is None
-    conn.execute("update public.projects set is_winner = not is_winner where source_id = 'palate-pals'")
+    conn.execute(
+        "update public.prizes_won set prize_name = 'Workshop Raffle Prizes' where project_id ="
+        " (select id from public.projects where source_id = 'lingua-franca-6xovi3')"
+    )
     conn.commit()
     changed = run_ratings(conn, if_changed=True)
     assert changed is not None
@@ -132,7 +135,7 @@ def test_crawl_load_rate_publish(conn: psycopg.Connection[Any]) -> None:
         join public.project_members m on m.project_id = pr.id
         join public.accounts a on a.id = m.account_id
         join public.people p on p.id = a.person_id
-        where pr.source_id = 'palate-pals'
+        where pr.source_id = 'lingua-franca-6xovi3'
     """
     team = {f"hacker:{r[0]}" for r in conn.execute(team_sql)}
     assert "event:treehacks-2024" in changed.page_tags

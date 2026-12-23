@@ -21,6 +21,7 @@ from openskill.models import PlackettLuce
 from scipy.stats import norm
 
 from hackladder.rate.model import Replay
+from hackladder.rate.published import published_score
 
 WEIGHTS = {"win_odds": 0.30, "elite": 0.70}  # elite-heavy: resists isolated pools (§8.2)
 REF_PCTL = 0.90
@@ -36,8 +37,8 @@ class EventRow:
     teams: int
     hackers: int
     win_odds: float
-    top_field: float  # mean final mu of the 10 strongest entrants
-    field_mean: float  # mean final mu of everyone
+    top_field: float  # mean published score of the 10 strongest entrants
+    field_mean: float  # mean published score of everyone
     elite: int
     judging: float | None
     z: float
@@ -103,16 +104,17 @@ def zscores(vals: Sequence[float]) -> list[float]:
     return [(v - m) / s for v in vals]
 
 
-def analyze(rep: Replay, series_of: Mapping[Any, str]) -> tuple[list[EventRow], list[SeriesRow], float]:
+def analyze(
+    rep: Replay, series_of: Mapping[Any, str], skill: Mapping[Any, float]
+) -> tuple[list[EventRow], list[SeriesRow], float]:
     """Rank events and series. Returns (events by rating, series by rating, the noise used)."""
-    final = {u: r.mu for u, r in rep.ratings.items()}
     events_of: dict[Hashable, int] = defaultdict(int)
     for snap in rep.snapshots:
         for t in snap.teams:
             for u in t.members:
                 events_of[u] += 1
     seasoned = sorted(
-        (r.mu - 3 * r.sigma for u, r in rep.ratings.items() if events_of[u] >= MIN_EVENTS_FOR_ELITE),
+        (s for u, s in skill.items() if events_of[u] >= MIN_EVENTS_FOR_ELITE),
         reverse=True,
     )
     elite_cut = seasoned[max(0, len(seasoned) // 20 - 1)] if seasoned else math.inf
@@ -140,7 +142,7 @@ def analyze(rep: Replay, series_of: Mapping[Any, str]) -> tuple[list[EventRow], 
         people = [u for t in snap.teams for u in t.members]
         if not people:
             continue
-        skills = sorted((final[u] for u in people), reverse=True)
+        scores = sorted((published_score(skill[u]) for u in people), reverse=True)
         strengths = [team_strength(t.members, t.anonymous) for t in snap.teams]
         p_win = p_ref_wins(ref_mu, noise, strengths, [noise] * len(strengths))
         raw.append(
@@ -150,13 +152,9 @@ def analyze(rep: Replay, series_of: Mapping[Any, str]) -> tuple[list[EventRow], 
                 "teams": len(snap.teams),
                 "hackers": len(people),
                 "win_odds": 1 / max(p_win, 1e-12),
-                "top_field": st.mean(skills[:10]),
-                "field_mean": st.mean(skills),
-                "elite": sum(
-                    rep.ratings[u].mu - 3 * rep.ratings[u].sigma >= elite_cut
-                    and events_of[u] >= MIN_EVENTS_FOR_ELITE
-                    for u in people
-                ),
+                "top_field": st.mean(scores[:10]),
+                "field_mean": st.mean(scores),
+                "elite": sum(skill[u] >= elite_cut and events_of[u] >= MIN_EVENTS_FOR_ELITE for u in people),
                 "judging": spearman([-p for p in snap.pre_team_mu], [t.rank for t in snap.teams]),
             }
         )

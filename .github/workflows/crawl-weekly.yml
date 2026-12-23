@@ -23,6 +23,7 @@ jobs:
         working-directory: pipeline
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -61,3 +62,7 @@ jobs:
       # add-hacker.yml skips its own crawl while this run is active or pending.
       - name: Finish add-me requests
         run: uv run hl add finish
+      # The crawl step may fail without failing the job, so check that the week really worked.
+      - name: Check the crawl is healthy
+        if: always()
+        run: uv run hl crawl health

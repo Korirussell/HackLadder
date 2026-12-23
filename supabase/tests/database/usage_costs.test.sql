@@ -15,7 +15,7 @@ insert into public.schools (slug, name) values ('t-uc-school', 'Test UC School')
 update public.people set school_id = (select id from public.schools where slug = 't-uc-school') where slug = 't-uc-ranked';
 
 select is((select array_agg(slug order by slug) from public.sitemap_entries() where kind = 'hacker' and slug like 't-uc-%'),
-          array['t-uc-placed', 't-uc-ranked'], 'hackers on the board or with a placement are listed');
+          array['t-uc-placed'], 'only hackers with a placement are listed, whatever their event count');
 select is((select count(*)::int from public.sitemap_entries() where slug = 't-uc-thin'), 0,
           'a provisional hacker who never placed is not');
 select is((select array_agg(slug) from public.sitemap_entries() where kind = 'school' and slug like 't-uc-%'),

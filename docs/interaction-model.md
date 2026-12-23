@@ -88,6 +88,6 @@ Event difficulty is shown as "1 in N", the chance that a team of 90th-percentile
 | #26 | A new published score that rewards repeated results. The site no longer shows a loss |
 | #27 | Share dialog and phone share sheet, photos on cards, claiming through GitHub, results emails, event recaps, head-to-head pages. GitHub and email stay off until they're set up |
 | #28 | Removal that hides first and checks after, a draft privacy notice, corrections that apply themselves, a list of likely duplicate accounts, no search indexing for people who never placed |
-| Phase 5 | Find yourself on the ladder, filters for established, year and school, upcoming filters and calendar, a school board that opens with the first rated hacker, accessibility fixes, faster search, browser tests |
+| #29 | Find yourself on the ladder, filters for established, year and school, upcoming filters and calendar, a school board that opens with the first rated hacker, accessibility fixes, faster search, browser tests |
 
-Phase 5 includes the older pull requests #23 and #24.
+#29 includes the older pull requests #23 and #24.

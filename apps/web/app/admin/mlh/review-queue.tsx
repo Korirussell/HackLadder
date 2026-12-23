@@ -297,7 +297,7 @@ function QueueRow({
           <button type="button" className={ghostButton} onClick={onReject}>
             No Devpost event
           </button>
-          <form onSubmit={search} className="flex min-w-[220px] flex-1 gap-2" role="search">
+          <form onSubmit={search} className="flex min-w-[220px] flex-1 gap-2">
             <input
               id={`search-${row.mlh_event_id}`}
               name="q"

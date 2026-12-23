@@ -125,7 +125,7 @@ async function DailyCounts() {
         Daily totals in UTC, with known bots left out. No usernames, searches or visitor details are stored.
       </p>
       {days.length ? (
-        <div className="mt-5 overflow-x-auto">
+        <div className="mt-5 overflow-x-auto" tabIndex={0} role="region" aria-label="Daily totals">
           <table className="w-full min-w-[720px] border-collapse text-[15px]">
             <thead>
               <tr className="border-b border-line text-left text-muted">

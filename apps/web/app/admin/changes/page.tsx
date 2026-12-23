@@ -58,7 +58,7 @@ async function Changes() {
           <span className="font-semibold">
             {TABLE_NAMES[c.table_name] ?? c.table_name} {c.operation === "INSERT" ? "added" : c.operation === "DELETE" ? "removed" : "changed"}
           </span>
-          <span className="text-[15px] break-words">
+          <span className="min-w-0 text-[15px] wrap-anywhere">
             {diff(c.old_row, c.new_row) || "no visible change"}
             {!c.changed_by && <span className="text-muted"> · by the pipeline</span>}
           </span>

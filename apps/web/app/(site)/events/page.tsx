@@ -143,7 +143,7 @@ async function Board({ searchParams }: Pick<PageProps<"/events">, "searchParams"
       {featured && (
         <div className="mb-6 grid grid-cols-3 gap-5 max-[980px]:grid-cols-1">
           {[featured, ...rest].map((e, i) => (
-            <PlayerCard key={e.slug} e={e} featured={i === 0} />
+            <PlayerCard key={e.slug} e={e} featured={i === 0} as="h2" />
           ))}
         </div>
       )}

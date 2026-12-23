@@ -136,7 +136,7 @@ export default async function Method() {
             last is real: going into an event, how often was a team that placed rated higher than one that didn&apos;t? Chance
             is 50%.
           </p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Comparison of rating methods">
             <table className="w-full min-w-[520px] border-collapse text-[14px]">
               <thead>
                 <tr className="sys text-left text-[11px] text-muted [&>th]:border-y [&>th]:border-line [&>th]:px-3.5 [&>th]:py-2 [&>th]:font-medium">

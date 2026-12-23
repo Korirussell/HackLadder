@@ -17,7 +17,7 @@ import { warpPaths } from "./warp";
 type Palette = { bg: string; grid: string; win: string; chrome: string; ink: string; muted: string; line: string; accent: string; accentInk: string };
 
 export const OG_PALETTES: Record<ThemeId, Palette> = {
-  sakura: { bg: "#ECE8FA", grid: "#D3CBF0", win: "#FFFFFF", chrome: "#E4DEF8", ink: "#1B1530", muted: "#6C6488", line: "#DCD4F5", accent: "#FF3D7F", accentInk: "#FFFFFF" },
+  sakura: { bg: "#ECE8FA", grid: "#D3CBF0", win: "#FFFFFF", chrome: "#E4DEF8", ink: "#1B1530", muted: "#635B7F", line: "#DCD4F5", accent: "#FF3D7F", accentInk: "#1B1530" },
   midnight: { bg: "#050507", grid: "#1E1E2A", win: "#0F0F15", chrome: "#191922", ink: "#F3F1FA", muted: "#8E8AA3", line: "#26263A", accent: "#FF2E93", accentInk: "#0B0B0F" },
 };
 

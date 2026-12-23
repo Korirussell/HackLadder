@@ -34,11 +34,11 @@ export function ActionForm({
         )}
       </div>
       {state.errors.length > 0 && (
-        <ul role="alert" className="mt-3 list-disc pl-5 text-[15px]">
+        <div role="alert"><ul className="mt-3 list-disc pl-5 text-[15px]">
           {state.errors.map((e) => (
             <li key={e}>{e}</li>
           ))}
-        </ul>
+        </ul></div>
       )}
     </form>
   );

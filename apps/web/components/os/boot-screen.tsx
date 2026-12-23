@@ -6,9 +6,9 @@ import { plural } from "@/lib/format";
 import { BOOT_KEY } from "@/lib/theme";
 
 /**
- * The one orchestrated moment (§4.5): about a second of "loading..." over the first page of a
- * session. HEAD_SCRIPT adds html.booting before paint, so the page renders underneath and this
- * only covers it; without that class (seen this session, reduced motion) it never shows.
+ * The one orchestrated moment (§4.5): a small window that runs for about a second on the first page
+ * of a session. It sits in the corner and never covers the page (§15 2026-12-23). HEAD_SCRIPT adds
+ * html.booting; without that class (seen this session, reduced motion) it never shows.
  * The counts are fetched here rather than rendered into every page (§15 2026-10-25).
  */
 export function BootScreen() {
@@ -46,9 +46,9 @@ export function BootScreen() {
   return (
     <div
       aria-hidden="true"
-      className={`boot sys fixed inset-0 z-[100] place-items-center bg-bg text-[13px] ${done ? "done" : ""}`}
+      className={`boot sys pointer-events-none fixed right-5 bottom-5 z-[45] w-[min(300px,calc(100vw-32px))] rounded-win border border-line bg-win p-4 text-[12px] shadow-win max-[980px]:right-4 max-[980px]:bottom-4 ${done ? "done" : ""}`}
     >
-      <div className="w-[min(360px,80vw)]">
+      <div>
         <div className="mb-2.5 flex justify-between">
           <span>hackladder</span>
           <span>loading... {pct}%</span>

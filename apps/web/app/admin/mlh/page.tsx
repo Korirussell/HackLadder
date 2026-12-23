@@ -72,7 +72,7 @@ async function MlhList({ searchParams }: Pick<PageProps<"/admin/mlh">, "searchPa
 
   return (
     <>
-      <form className="flex flex-wrap items-end gap-4" role="search">
+      <form className="flex flex-wrap items-end gap-4" role="search" aria-label="Filter matches">
         <div className="min-w-[260px] flex-1">
           <label htmlFor="q" className={label}>Search MLH events</label>
           <input id="q" name="q" defaultValue={q} placeholder="HackGT" className={`${input} mt-1`} />

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 // Linked from the crawler's User-Agent: HackLadderBot/1.0 (+https://hackladder.com/bot). See CLAUDE.md §6.2.
 export default function BotPage() {
   return (
-    <main className="mx-auto max-w-content px-4 py-24 min-[900px]:pl-[calc(var(--spacing-rail)+40px)]">
+    <div className="py-12">
       <h1 className="display text-section">HackLadderBot</h1>
       <div className="mt-10 grid max-w-[62ch] gap-5">
         <p className="text-sub">HackLadder ranks hackathon results. Our crawler reads public results pages to build those rankings.</p>
@@ -30,6 +30,6 @@ export default function BotPage() {
           its next run.
         </p>
       </div>
-    </main>
+    </div>
   );
 }

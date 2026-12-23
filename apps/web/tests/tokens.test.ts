@@ -11,7 +11,7 @@ const globals = readFileSync(join(root, "app/globals.css"), "utf8");
 
 const TOKENS = [
   "bg", "grid", "win", "chrome", "chrome-2", "ink", "muted", "line",
-  "accent", "accent-ink", "select", "select-ink", "rail", "rung",
+  "accent", "accent-ink", "accent-text", "select", "select-ink", "rail", "rung",
 ] as const; // prettier-ignore
 
 /** The hex tokens in a theme's `[data-theme="name"]{...}` block. */

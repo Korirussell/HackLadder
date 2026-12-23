@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
-import { asPage, type EventPage, type HackerPage, type SchoolPage, type SeriesPage } from "./pages";
+import { asPage, type EventPage, type EventRecap, type HackerPage, type HeadToHead, type SchoolPage, type SeriesPage } from "./pages";
 import type { SearchHit } from "./search";
 import { seasonOf } from "./season";
 import { publicClient } from "./supabase/public";
@@ -183,6 +183,21 @@ export async function getEvent(slug: string): Promise<EventPage | null> {
   cacheLife("published");
   cacheTag("pages", `event:${slug}`);
   return asPage<EventPage>(await rpc<unknown>("event_page", { p_slug: slug }, null));
+}
+
+export async function getRecap(slug: string): Promise<EventRecap | null> {
+  "use cache";
+  cacheLife("published");
+  cacheTag("pages", `event:${slug}`);
+  return asPage<EventRecap>(await rpc<unknown>("event_recap", { p_slug: slug }, null));
+}
+
+export async function findHacker(name: string): Promise<string | null> {
+  return rpc<string | null>("find_hacker", { p_name: name }, null);
+}
+
+export async function getHeadToHead(a: string, b: string): Promise<HeadToHead | null> {
+  return asPage<HeadToHead>(await rpc<unknown>("head_to_head", { p_a: a, p_b: b }, null));
 }
 
 export async function getSeries(slug: string): Promise<SeriesPage | null> {

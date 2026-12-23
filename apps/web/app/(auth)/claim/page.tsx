@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { Button } from "@/components/site/bits";
+import { continueWithGitHub } from "@/app/(auth)/actions";
+import { altButtonClass, Button } from "@/components/site/bits";
 import { LoadingWin } from "@/components/site/loading";
 import { SectionHead, Win } from "@/components/os/window";
+import { GITHUB_SIGN_IN } from "@/lib/github-sign-in";
 import { parseUsername } from "@/lib/claim";
 import { createClient } from "@/lib/supabase/server";
 
@@ -59,9 +61,10 @@ async function Claim({ searchParams }: Pick<PageProps<"/claim">, "searchParams">
     );
   }
 
-  const [{ data: mine }, { data: open }] = await Promise.all([
+  const [{ data: mine }, { data: open }, { data: github }] = await Promise.all([
     supabase.from("people").select("slug, display_name").maybeSingle(),
     supabase.rpc("my_claim_attempts"),
+    GITHUB_SIGN_IN ? supabase.rpc("my_github") : { data: null },
   ]);
   return (
     <div className="grid gap-6">
@@ -85,7 +88,19 @@ async function Claim({ searchParams }: Pick<PageProps<"/claim">, "searchParams">
         initialUsername={u}
         open={(open ?? []).map((a) => ({ attemptId: a.attempt_id, username: a.username, expiresAt: a.expires_at }))}
         merging={Boolean(mine)}
+        github={github}
       />
+      {GITHUB_SIGN_IN && !github && (
+        <Win title="github.app">
+          <form action={continueWithGitHub} className="flex flex-wrap items-center justify-between gap-3 p-[22px]">
+            <input type="hidden" name="next" value={`/claim${u ? `?u=${encodeURIComponent(u)}` : ""}`} />
+            <p className="max-w-[44ch]">Does your Devpost profile link your GitHub? Connect it and skip the code.</p>
+            <button type="submit" className={altButtonClass}>
+              Continue with GitHub
+            </button>
+          </form>
+        </Win>
+      )}
     </div>
   );
 }

@@ -139,6 +139,38 @@ export type SchoolPage = {
   }[];
 };
 
+export type EventRecap = {
+  slug: string;
+  climbs: { slug: string; name: string; gain: number; score: number }[];
+  crews: { members: { slug: string; name: string }[]; events: number; placements: number }[];
+};
+
+export type Contender = {
+  slug: string;
+  name: string;
+  rank: number | null;
+  score: number | null;
+  events: number;
+  placements: number;
+  grand_prizes: number;
+  best_win: { slug: string; title: string } | null;
+};
+
+export type SharedEvent = {
+  slug: string;
+  title: string;
+  ends_on: string | null;
+  together: boolean;
+  a_project: string;
+  a_prize: string | null;
+  a_tier: number | null;
+  b_project: string;
+  b_prize: string | null;
+  b_tier: number | null;
+};
+
+export type HeadToHead = { slug: string; a: Contender; b: Contender; shared: SharedEvent[] };
+
 /** A page function's jsonb: an object with a slug, or null (the page 404s). */
 export function asPage<T extends { slug: string }>(value: unknown): T | null {
   return typeof value === "object" && value !== null && typeof (value as { slug?: unknown }).slug === "string"

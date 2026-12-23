@@ -58,6 +58,20 @@ export async function confirmEmailLink(formData: FormData) {
   redirect(`/sign-in?error=link&next=${encodeURIComponent(next)}`);
 }
 
+export async function continueWithGitHub(formData: FormData) {
+  const next = safeNext(String(formData.get("next") ?? ""), "/");
+  const h = await headers();
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const request = { provider: "github" as const, options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` } };
+  const { data: identities } = auth?.claims ? await supabase.auth.getUserIdentities() : { data: null };
+  const needsLinking = auth?.claims && !identities?.identities.some((i) => i.provider === "github");
+  const { data, error } = needsLinking ? await supabase.auth.linkIdentity(request) : await supabase.auth.signInWithOAuth(request);
+  if (error || !data.url) redirect(`/sign-in?error=github&next=${encodeURIComponent(next)}`);
+  redirect(data.url);
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

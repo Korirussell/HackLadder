@@ -20,7 +20,7 @@ const UNFURLERS = [
   "Twitterbot", "facebookexternalhit", "LinkedInBot", "Slackbot", "Discordbot", "WhatsApp",
   "TelegramBot", "redditbot", "Applebot",
 ];
-const PRIVATE = ["/admin", "/me", "/claim", "/sign-in", "/auth", "/api", "/corrections", "/search", "/add"];
+const PRIVATE = ["/admin", "/me", "/claim", "/sign-in", "/auth", "/api", "/corrections", "/search", "/add", "/compare", "/unsubscribe"];
 
 export default function robots(): MetadataRoute.Robots {
   return {

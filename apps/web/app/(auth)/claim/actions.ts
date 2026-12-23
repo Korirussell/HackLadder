@@ -36,6 +36,10 @@ async function verifyClaim(prev: ClaimState, formData: FormData): Promise<ClaimS
   const result = claimResultMessage(String(data));
   if (!result.ok) return { ...prev, error: result.message };
 
+  return claimed(supabase, result.message);
+}
+
+async function claimed(supabase: Awaited<ReturnType<typeof createClient>>, message: string): Promise<ClaimState> {
   await recordCount("claim_verified");
 
   const { data: me } = await supabase.from("people").select("slug").maybeSingle();
@@ -43,7 +47,19 @@ async function verifyClaim(prev: ClaimState, formData: FormData): Promise<ClaimS
   // them all ("pages" too, since a merge moves results between profiles).
   updateTag("ratings");
   updateTag("pages");
-  return { step: "done", message: result.message, slug: me?.slug ?? null };
+  return { step: "done", message, slug: me?.slug ?? null };
+}
+
+async function claimWithGitHub(_prev: ClaimState, formData: FormData): Promise<ClaimState> {
+  const raw = String(formData.get("username") ?? "");
+  const username = parseUsername(raw);
+  if (!username) return { step: "start", error: "Enter your Devpost username, as in devpost.com/your-username.", username: raw };
+  await recordCount("claim_started");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("claim_with_github", { p_username: username });
+  if (error) return { step: "start", error: friendlyError(error), username, unknown: isUnknownAccount(error) };
+  const result = claimResultMessage(String(data));
+  return result.ok ? claimed(supabase, result.message) : { step: "start", error: result.message, username };
 }
 
 /** Resume an open code from the list on /claim. */
@@ -64,6 +80,7 @@ async function resumeClaim(_prev: ClaimState, formData: FormData): Promise<Claim
 export async function claimAction(prev: ClaimState, formData: FormData): Promise<ClaimState> {
   const intent = formData.get("intent");
   if (intent === "verify") return verifyClaim(prev, formData);
+  if (intent === "github") return claimWithGitHub(prev, formData);
   if (intent === "resume") return resumeClaim(prev, formData);
   if (intent === "restart") return { step: "start" };
   return startClaim(prev, formData);

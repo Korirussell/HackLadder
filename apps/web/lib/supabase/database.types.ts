@@ -2507,6 +2507,11 @@ export type Database = {
           website_url: string
         }[]
       }
+      claim_with_github: { Args: { p_username: string }; Returns: string }
+      my_github: { Args: never; Returns: string | null }
+      my_result_emails: { Args: never; Returns: boolean }
+      set_result_emails: { Args: { p_on: boolean }; Returns: boolean }
+      stop_emails: { Args: { p_token: string }; Returns: boolean }
       count_event: { Args: { p_event: string }; Returns: undefined }
       provisional_count: { Args: never; Returns: number }
       publish_gold: { Args: never; Returns: undefined }

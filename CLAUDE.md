@@ -862,6 +862,7 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
 
   Incremental rating recompute was rejected: the full replay is what makes ratings reproducible.
 - 2026-10-15: The domain is www.hackladder.com (apex redirects to www). Hosting: Vercel for `apps/web` (root directory `apps/web`), Supabase for data and auth, GitHub Actions for the scheduled pipeline, and a laptop for the multi-day backfill. Production env vars: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_SITE_URL=https://www.hackladder.com, GITHUB_DISPATCH_TOKEN, and optionally REVALIDATE_SECRET (also a GitHub Actions secret).
+- 2026-12-16: **/upcoming gets format and country filters and calendar exports.** The filters run in the browser over the cached list (≤120 events), so the page stays one cached render instead of one per filter combination. `upcoming_events` also returns the MLH country code (migration `20261216000100`). Each event links to a Google Calendar template (no server work), and `/upcoming/calendar.ics` is a subscribable iCalendar feed, CDN-cached for an hour (`lib/ics.ts`). Still to come: a "how hard this event usually is" badge from past editions, which needs upcoming MLH events linked to their series.
 - 2026-10-14: The web app is a standalone pnpm project in `apps/web` (no root workspace yet). There's one JS package; add a workspace when a second one appears.
 
 ---

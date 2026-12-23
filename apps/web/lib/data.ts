@@ -65,7 +65,7 @@ export async function getNextEvents(): Promise<NextEvent[]> {
   return rpc<NextEvent[]>("upcoming_events", { p_limit: 25 }, []);
 }
 
-export type UpcomingEvent = NextEvent & { format: string };
+export type UpcomingEvent = NextEvent & { format: string; country: string | null };
 
 export async function getUpcomingEvents(): Promise<UpcomingEvent[]> {
   "use cache";

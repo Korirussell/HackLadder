@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { MENU } from "./nav";
+import { MENU, withSchools } from "./nav";
 
 const ITEMS = [{ href: "/", label: "Home" }, ...MENU, { href: "/search", label: "Search" }, { href: "/me", label: "My profile" }];
 
 /** The phone navigation (§4.3): a menu button in the top bar that opens a sheet of links. */
-export function MobileMenu() {
+export function MobileMenu({ schools }: { schools: boolean }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -50,7 +50,7 @@ export function MobileMenu() {
             aria-label="Main"
             className="fixed inset-x-4 top-[42px] z-50 grid rounded-xl border border-line bg-win p-1.5 font-sans text-[17px] shadow-win"
           >
-            {ITEMS.map((m) => (
+            {withSchools(ITEMS, schools).map((m) => (
               <Link
                 key={m.href}
                 href={m.href}

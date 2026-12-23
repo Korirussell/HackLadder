@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { asPage, type EventPage, type EventRecap, type HackerPage, type HeadToHead, type SchoolPage, type SeriesPage } from "./pages";
+import { activeYears } from "./ladder-view";
 import type { SearchHit } from "./search";
 import { seasonOf } from "./season";
 import { publicClient } from "./supabase/public";
@@ -48,6 +49,12 @@ export async function getCurrentSeason(): Promise<{ start: number; name: string 
   "use cache";
   cacheLife("days");
   return seasonOf(new Date());
+}
+
+export async function getActiveYears(): Promise<number[]> {
+  "use cache";
+  cacheLife("days");
+  return activeYears(new Date());
 }
 
 export type NextEvent ={ name: string; starts_at: string; ends_at: string; location: string | null; website_url: string | null };
@@ -196,6 +203,11 @@ export async function findHacker(name: string): Promise<string | null> {
   return rpc<string | null>("find_hacker", { p_name: name }, null);
 }
 
+export async function getLadderPosition(name: string): Promise<number | null> {
+  const rank = await rpc<number | null>("ladder_position", { p_name: name }, null);
+  return rank === null ? null : Number(rank);
+}
+
 export async function getHeadToHead(a: string, b: string): Promise<HeadToHead | null> {
   return asPage<HeadToHead>(await rpc<unknown>("head_to_head", { p_a: a, p_b: b }, null));
 }
@@ -214,6 +226,15 @@ export async function getSchoolBoard(season: string | null = null): Promise<Scho
   cacheLife("published");
   cacheTag("ratings");
   return rpc<SchoolRow[]>("school_board", season ? { p_season: season } : {}, []);
+}
+
+const SCHOOLS_WORTH_SHOWING = 5;
+
+export async function hasSchoolBoard(): Promise<boolean> {
+  "use cache";
+  cacheLife("published");
+  cacheTag("chrome");
+  return (await rpc<SchoolRow[]>("school_board", {}, [])).length >= SCHOOLS_WORTH_SHOWING;
 }
 
 export async function getSchoolSeasons(): Promise<string[]> {

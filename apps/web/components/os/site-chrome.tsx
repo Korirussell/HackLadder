@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { getNextEvents } from "@/lib/data";
+import { getNextEvents, hasSchoolBoard } from "@/lib/data";
 
 import { BootScreen } from "./boot-screen";
 import { ClaimButton } from "./claim-button";
@@ -14,7 +14,7 @@ import { Wallpaper } from "./wallpaper";
 /** The OS around every public page (§4.3): menu bar (with the phone menu), desktop icons, claim button, wallpaper. */
 export async function SiteChrome({ children }: { children: ReactNode }) {
   // Nothing here may change on every publish: it's in every page (§15 2026-10-25).
-  const events = await getNextEvents();
+  const [events, schools] = await Promise.all([getNextEvents(), hasSchoolBoard()]);
   return (
     <>
       <BootScreen />
@@ -31,14 +31,14 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
           <Mark size={20} />
           HackLadder
         </Link>
-        <MenuLinks />
+        <MenuLinks schools={schools} />
         <div className="ml-auto flex items-center gap-[18px]">
           {events.length > 0 && <Countdown events={events} />}
-          <MobileMenu />
+          <MobileMenu schools={schools} />
         </div>
       </header>
 
-      <DesktopIcons />
+      <DesktopIcons schools={schools} />
 
       <ClaimButton />
 

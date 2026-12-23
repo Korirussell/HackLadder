@@ -4,19 +4,21 @@ import { SearchHoldingWindow } from "@/components/site/search-window";
 import { BarList, LadderTable, PlayerCard } from "@/components/site/boards";
 import { Button, Empty } from "@/components/site/bits";
 import { SectionHead, Win } from "@/components/os/window";
-import { getCurrentSeason, getEventBoard, getLadder, getSchoolBoard, getSiteStats, PER_PAGE } from "@/lib/data";
+import { getCurrentSeason, getEventBoard, getLadder, getSchoolBoard, getSiteStats, hasSchoolBoard, PER_PAGE } from "@/lib/data";
 import { num, pages, plural } from "@/lib/format";
 
 // The homepage is the reference, section for section (§10): hero search, top of the ladder,
 // school top 10, hardest 3 events, and the claim CTA. Every read is cached, so it's static.
 export default async function Home() {
-  const [stats, top, schools, hardest, season] = await Promise.all([
+  const [stats, top, schools, hardest, season, enoughSchools] = await Promise.all([
     getSiteStats(),
     getLadder(1, {}, 5),
     getSchoolBoard(),
     getEventBoard(1, {}, 3),
     getCurrentSeason(),
+    hasSchoolBoard(),
   ]);
+  const showSchools = enoughSchools && schools.length > 0;
   const total = top[0]?.total ?? 0;
 
   return (
@@ -86,28 +88,21 @@ export default async function Home() {
         </Win>
       </section>
 
+      {showSchools && (
       <section className="mt-[120px]">
         <SectionHead title="School vs school">Average rating of each school&apos;s top 10 hackers this season.</SectionHead>
-        {schools.length ? (
-          <div className="grid grid-cols-2 gap-6 max-[980px]:grid-cols-1">
-            <Win title="schools 1–5">
-              <BarList rows={schools.slice(0, 5)} max={schools[0].rating} />
-            </Win>
-            {schools.length > 5 && (
-              <Win title="schools 6–10">
-                <BarList rows={schools.slice(5, 10)} max={schools[0].rating} />
-              </Win>
-            )}
-          </div>
-        ) : (
-          <Win title="schools">
-            <Empty action={<Button href="/claim">Claim your profile</Button>}>
-              Schools come from claimed profiles, and a school appears as soon as one of its hackers is rated. Claim yours
-              and add your school to put it on the board.
-            </Empty>
+        <div className="grid grid-cols-2 gap-6 max-[980px]:grid-cols-1">
+          <Win title="schools 1–5">
+            <BarList rows={schools.slice(0, 5)} max={schools[0].rating} />
           </Win>
-        )}
+          {schools.length > 5 && (
+            <Win title="schools 6–10">
+              <BarList rows={schools.slice(5, 10)} max={schools[0].rating} />
+            </Win>
+          )}
+        </div>
       </section>
+      )}
 
       <section className="mt-[120px]">
         <SectionHead title="Hardest to win">

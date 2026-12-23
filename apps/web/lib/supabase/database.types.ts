@@ -2540,6 +2540,7 @@ export type Database = {
         Args: { p_event: string; p_id: number; p_note?: string; p_prizes?: string[]; p_project: string }
         Returns: undefined
       }
+      ladder_position: { Args: { p_name: string }; Returns: number | null }
       count_event: { Args: { p_event: string }; Returns: undefined }
       provisional_count: { Args: never; Returns: number }
       publish_gold: { Args: never; Returns: undefined }

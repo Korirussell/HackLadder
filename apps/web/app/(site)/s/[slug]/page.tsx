@@ -40,7 +40,7 @@ export default function SchoolProfile(props: PageProps<"/s/[slug]">) {
 
 async function School({ params }: Pick<PageProps<"/s/[slug]">, "params">) {
   const { slug } = await params;
-  const [s, hackers] = await Promise.all([getSchool(slug), getLadder(1, slug, 10)]);
+  const [s, hackers] = await Promise.all([getSchool(slug), getLadder(1, { school: slug }, 10)]);
   if (!s) notFound();
   return (
     <>

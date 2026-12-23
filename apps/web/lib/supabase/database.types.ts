@@ -2447,7 +2447,13 @@ export type Database = {
       hacker_page: { Args: { p_slug: string }; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
       ladder: {
-        Args: { p_limit?: number; p_offset?: number; p_school?: string }
+        Args: {
+          p_active_year?: number
+          p_established?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_school?: string
+        }
         Returns: {
           best_event_slug: string
           best_event_title: string
@@ -2457,6 +2463,7 @@ export type Database = {
           is_claimed: boolean
           month_change: number
           placements: number
+          provisional: boolean
           rank: number
           school_name: string
           school_slug: string

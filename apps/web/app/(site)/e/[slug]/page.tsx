@@ -7,7 +7,7 @@ import { Button, Empty, PageTitle, Prop } from "@/components/site/bits";
 import { LoadingWin } from "@/components/site/loading";
 import { Chip, Screen, Win } from "@/components/os/window";
 import { getEvent, getEventBoard } from "@/lib/data";
-import { dateRange, devpostProject, fileName, isoDate, num, odds, plural, skillRating, timecode, tierLabel } from "@/lib/format";
+import { dateRange, devpostProject, fileName, isoDate, num, odds, plural, timecode, tierLabel } from "@/lib/format";
 import type { EventPage } from "@/lib/pages";
 import { podiumSize, rankWinners } from "@/lib/podium";
 import { staticSlugs } from "@/lib/static-params";
@@ -72,7 +72,7 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
             <div className="flex h-full flex-col justify-between p-[26px]">
               <div className="sys flex justify-between text-muted">
                 <span>odds a strong team wins</span>
-                {s?.top_field != null && <span>top 10 entrants average {num(skillRating(s.top_field))}</span>}
+                {s?.top_field != null && <span>top 10 entrants average {num(s.top_field)}</span>}
               </div>
               <div className="stat text-[clamp(96px,11vw,190px)] leading-[0.8] tracking-[-0.06em]">
                 {s?.win_odds ? odds(s.win_odds) : "unrated"}
@@ -92,7 +92,7 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
             <Prop label="event rating">{num(s?.event_rating)}</Prop>
             <Prop label="elite hackers (top 5%)">{s ? num(s.elite) : "—"}</Prop>
             <Prop label="teams">{s ? num(s.teams) : num(e.projects)}</Prop>
-            <Prop label="average entrant rating">{num(skillRating(s?.field_mean))}</Prop>
+            <Prop label="average entrant rating">{num(s?.field_mean)}</Prop>
             <Prop label="judging agreement">
               {s?.judging != null ? `${s.judging.toFixed(2)} · ${s.judging >= 0.3 ? "stronger teams placed" : s.judging >= 0.1 ? "some upsets" : "anyone's game"}` : "—"}
             </Prop>

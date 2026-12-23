@@ -12,7 +12,7 @@ import { num, pages, plural } from "@/lib/format";
 export default async function Home() {
   const [stats, top, schools, hardest, season] = await Promise.all([
     getSiteStats(),
-    getLadder(1, null, 5),
+    getLadder(1, {}, 5),
     getSchoolBoard(),
     getEventBoard(1, {}, 3),
     getCurrentSeason(),

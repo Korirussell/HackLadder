@@ -1,10 +1,10 @@
 import Link from "next/link";
 
 import type { EventBoardRow, LadderRow, SchoolRow } from "@/lib/data";
-import { fileName, isoDate, num, odds, plural } from "@/lib/format";
+import { climb, fileName, isoDate, num, odds, plural } from "@/lib/format";
 
 import { Screen } from "../os/window";
-import { Change } from "./bits";
+import { Climb } from "./bits";
 
 /**
  * The ladder as a file list (§4.4): mono headers, the first row shown selected with a big
@@ -44,7 +44,7 @@ export function LadderTable({ rows, selectFirst = true }: { rows: LadderRow[]; s
                   {r.display_name}
                 </Link>
                 <div className={`text-[13px] ${sel ? "opacity-75" : "text-muted"}`}>
-                  {[r.school_name, plural(r.events, "event"), r.tier].filter(Boolean).join(" · ")}
+                  {[r.school_name, plural(r.events, "event"), r.tier, r.provisional && "provisional"].filter(Boolean).join(" · ")}
                 </div>
               </td>
               <td className="px-3.5 py-3.5 align-middle text-[15px] max-[980px]:hidden">
@@ -61,9 +61,9 @@ export function LadderTable({ rows, selectFirst = true }: { rows: LadderRow[]; s
                 {num(r.score)}
                 <div className={`text-[13px] font-normal ${sel ? "opacity-75" : ""}`}>
                   {sel ? (
-                    <span>{signedMonth(r.month_change)}</span>
+                    <span>{r.month_change > 0 ? `${climb(r.month_change)} this month` : climb(r.month_change)}</span>
                   ) : (
-                    <Change value={r.month_change} />
+                    <Climb value={r.month_change} />
                   )}
                 </div>
               </td>
@@ -73,10 +73,6 @@ export function LadderTable({ rows, selectFirst = true }: { rows: LadderRow[]; s
       </tbody>
     </table>
   );
-}
-
-function signedMonth(n: number) {
-  return `${n > 0 ? "+" : n < 0 ? "−" : "±"}${num(Math.abs(n))} this month`;
 }
 
 /** School rows: rank, name, a 6px track and the value (§4.4). */

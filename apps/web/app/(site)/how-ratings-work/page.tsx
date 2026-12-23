@@ -11,14 +11,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/how-ratings-work" },
 };
 
-// Simulation floors and the last measured results (CLAUDE.md §8.5). The rating-quality test
-// in pipeline/tests asserts the floors on every CI run.
-const SIMULATION = [
-  { metric: "Hacker rank vs true skill (3+ events)", floor: "≥ 0.55", measured: "0.62" },
-  { metric: "Event rating vs true win odds", floor: "≥ 0.75", measured: "0.84" },
-  { metric: "Series rating vs true prestige", floor: "≥ 0.80", measured: "0.88" },
-  { metric: "Beginner jams in the event top 20", floor: "0", measured: "0" },
-  { metric: "Planted best duo's rank", floor: "top 10", measured: "#1" },
+const COMPARISON = [
+  { test: "Agrees with true skill, many events each", published: "0.69", rate: "0.66", replaced: "0.61" },
+  { test: "Agrees with true skill, mostly one event each", published: "0.40", rate: "0.27", replaced: "0.35" },
+  { test: "Truly strong hackers in the top 50", published: "76%", rate: "41%", replaced: "53%" },
+  { test: "Real events: placing team was rated higher", published: "60%", rate: "59%", replaced: "59%" },
 ];
 
 export default async function Method() {
@@ -39,18 +36,19 @@ export default async function Method() {
             <p>
               Each hackathon becomes a ranking of every team that submitted: grand prizes first, then main-track winners, then
               sponsor prizes, then tech prizes like &ldquo;best use of&rdquo;, then everyone who submitted and didn&apos;t place, tied.
-              Your team&apos;s result updates every member&apos;s rating, replayed in date order from the first event. Bigger
-              events move ratings more: winning against 150 teams is worth about 1.5 times as much as winning against 30.
+              Your team&apos;s result updates every member&apos;s rating, in date order from the first event. A surprising result
+              moves you more than an expected one, and events under 50 teams count for less.
             </p>
             <p>
-              Your rating is a cautious estimate: <b>1000 + 200 × (skill − 3 × uncertainty)</b>. Everyone starts near 1000, and a
-              single lucky win can&apos;t put you at the top, because one result leaves a lot of uncertainty.
+              Everyone starts at <b>1,000</b>, and the number never goes below it. Entering an event without placing never
+              shows as a loss. It does count as information: between two hackers with the same wins, the one who needed
+              fewer tries usually ranks higher.
             </p>
             <p>
-              You&apos;re <b>ranked from your first rated event</b>. Under three events your profile says how many your rating is
-              based on, since one result is a small sample. Equal ratings never share a rank: ties go to the stronger
-              underlying estimate, then to the more recent event. If you haven&apos;t competed in 18 months you leave the live
-              ladder, but your rating never decays.
+              You&apos;re <b>ranked from your first rated event</b>. With fewer than three events your rating is marked{" "}
+              <b>provisional</b>, because one result is a small sample. A very strong first result can still reach the top
+              50; use the established filter on the ladder to see only hackers with three or more. If you haven&apos;t
+              competed in 18 months you leave the live ladder, but your rating never decays.
             </p>
             <p>
               Ratings count <b>in-person MLH member events</b>, plus events an admin adds by hand. Open online jams don&apos;t count:
@@ -87,31 +85,30 @@ export default async function Method() {
 
         <MathNote title="The rating model">
           <p>
-            Ratings use <b>OpenSkill&apos;s Plackett-Luce model</b>, a Bayesian rating system for many-team, multiplayer results. Each
-            hacker has a skill estimate μ and an uncertainty σ. A team is rated as its members; private or deleted team members
-            count as unrated average players. A person on two projects at one event keeps only their best-placed one.
+            Each hacker has a skill estimate <b>s</b>, starting at 0, and an uncertainty, starting at 1. For each event we find
+            the bar for each prize level (overall, track, any prize) that makes the expected number of teams above it equal
+            the number that got there. A stronger field, or fewer prizes, means a higher bar.
           </p>
           <p>
-            Plackett-Luce on its own moves ratings less the more teams there are, so a win at an 11-team event counted three
-            times as much as one at a 150-team event. Each event&apos;s update is scaled by <code>(teams / 50)^0.75</code>, which
-            makes a bigger field worth more.
+            Each result then moves <b>s</b> by how surprising it was, using a normal model of how much a team&apos;s
+            performance varies. Uncertainty shrinks with every event, so early results move a rating more than later ones.
           </p>
           <p>
-            Winning several prizes at one event counts for more. Each placing prize after a team&apos;s best one puts it ahead of
-            teams with the same best prize, and adds to its gain: half again for another top or track prize, a third for a
-            sponsor prize, a quarter for an MLH or tech prize, up to double. Extra prizes are easier to sweep in a small field,
-            so below 50 teams the bonus shrinks with the event.
+            A team is rated as the average of its members, and credit is divided by the square root of the team&apos;s size.
+            Private or deleted members count as unrated. Events under 50 teams are weighted by <code>(teams / 50)^0.75</code>,
+            and each extra placing prize adds a quarter to a half more gain, up to double.
           </p>
           <p>
-            The displayed rating is <code>1000 + 200 × (μ − 3σ)</code>, a conservative lower bound: a new hacker has μ = 25, σ = 25/3,
-            so starts at 1000.
+            The displayed rating is <code>1000 + 250 × max(0, s)</code>. Order uses the exact value of <b>s</b>, so people who both
+            show 1,000 can still have different ranks.
           </p>
         </MathNote>
 
         <MathNote title="Event difficulty">
           <p>
-            Every entrant is judged by their final rating, conservatively (μ − 1σ), so first-timers count as unproven rather than as
-            wildcards. Win odds are computed by numerical integration over the field, with each team&apos;s performance varying
+            Win odds use a second model, <b>OpenSkill&apos;s Plackett-Luce</b>, which replays every event from scratch. Every entrant is
+            judged by their final skill minus one uncertainty, so first-timers count as unproven rather than as wildcards. The
+            odds are computed by numerical integration over the field, with each team&apos;s performance varying
             by OpenSkill&apos;s β (25/6), the same noise the ratings assume. Event rating = 70% z(log(1 + elite)) + 30% z(log win odds). A series&apos; rating is the mean of its
             editions&apos; z-scores, shrunk by n/(n + 1).
           </p>
@@ -130,29 +127,41 @@ export default async function Method() {
           </p>
         </MathNote>
 
-        <Win title="simulation_results" meta="the rating model's regression test">
+        <Win title="how_we_checked" meta="against two simpler scores">
           <p className="p-3.5 text-[15px] text-muted">
-            A simulation generates hackers with hidden true skill, recurring events with hidden prestige, and big beginner-only
-            online jams, then checks how well the model recovers them. Every change to the math has to pass it.
+            We compared the rating with the one it replaced in December 2026 and with a plain placement rate, which is wins
+            divided by events with a little smoothing. The first three rows are simulations with a hidden true skill. The
+            last is real: going into an event, how often was a team that placed rated higher than one that didn&apos;t? Chance
+            is 50%.
           </p>
-          <table className="w-full border-collapse text-[14px]">
-            <thead>
-              <tr className="sys text-left text-[11px] text-muted [&>th]:border-y [&>th]:border-line [&>th]:px-3.5 [&>th]:py-2 [&>th]:font-medium">
-                <th scope="col">metric</th>
-                <th scope="col">floor</th>
-                <th scope="col" className="text-right">last measured</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SIMULATION.map((s) => (
-                <tr key={s.metric} className="border-b border-line last:border-b-0">
-                  <td className="px-3.5 py-2.5">{s.metric}</td>
-                  <td className="sys px-3.5 py-2.5 text-muted">{s.floor}</td>
-                  <td className="sys px-3.5 py-2.5 text-right font-semibold">{s.measured}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] border-collapse text-[14px]">
+              <thead>
+                <tr className="sys text-left text-[11px] text-muted [&>th]:border-y [&>th]:border-line [&>th]:px-3.5 [&>th]:py-2 [&>th]:font-medium">
+                  <th scope="col">test</th>
+                  <th scope="col" className="text-right">this rating</th>
+                  <th scope="col" className="text-right">placement rate</th>
+                  <th scope="col" className="text-right">old rating</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {COMPARISON.map((c) => (
+                  <tr key={c.test} className="border-b border-line">
+                    <th scope="row" className="px-3.5 py-2.5 text-left font-normal">{c.test}</th>
+                    <td className="sys px-3.5 py-2.5 text-right font-semibold">{c.published}</td>
+                    <td className="sys px-3.5 py-2.5 text-right text-muted">{c.rate}</td>
+                    <td className="sys px-3.5 py-2.5 text-right text-muted">{c.replaced}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="p-3.5 text-[15px]">
+            <b>Where it&apos;s weak.</b> Most people have one or two events, and nothing can rank them precisely. On real events
+            the gain over simpler scores is small, because judging is noisy and teams change. For hackers with five or more events, the placement rate did
+            slightly better there (63% against 62%), on a small sample. Prize names on Devpost
+            don&apos;t always say how hard a prize was to win. Treat close ratings as a tie.
+          </p>
         </Win>
 
         <Win title="trust">

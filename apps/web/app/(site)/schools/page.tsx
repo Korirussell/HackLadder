@@ -11,7 +11,7 @@ import { plural } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "School vs school",
-  description: "Schools ranked by the average rating of their top 10 hackers this season.",
+  description: "Schools ranked by their top 10 hackers this season. Claim your profile to put your school on the board.",
   alternates: { canonical: "/schools" },
 };
 
@@ -19,7 +19,8 @@ export default function SchoolsPage(props: PageProps<"/schools">) {
   return (
     <>
       <SectionHead as="h1" title="School vs school">
-        Average rating of each school&apos;s top 10 hackers who were active that season (August to July).
+        Each school&apos;s top 10 hackers this season (August to July), averaged with five new-hacker scores so one big win
+        can&apos;t top the board.
       </SectionHead>
       <Suspense fallback={<LoadingWin title="~/schools" />}>
         <Board searchParams={props.searchParams} />
@@ -49,13 +50,13 @@ async function Board({ searchParams }: Pick<PageProps<"/schools">, "searchParams
           ))}
         </nav>
       )}
-      <Win title={season ? `~/schools/${season}` : "~/schools"} meta="top-10 average ↓" status={[plural(rows.length, "school"), "a school needs 5 rated hackers"]}>
+      <Win title={season ? `~/schools/${season}` : "~/schools"} meta="top-10 average ↓" status={[plural(rows.length, "school"), "one rated hacker puts a school on the board"]}>
         {rows.length ? (
           <BarList rows={rows} max={rows[0].rating} />
         ) : (
           <Empty action={<Button href="/claim">Claim your profile</Button>}>
-            Schools come only from hackers who claim their profile and add their school, and a school appears once five of
-            its hackers are rated. Claim yours to put your school on the board.
+            Schools come only from hackers who claim their profile and add their school, and a school appears as soon as
+            one of its hackers is rated. Claim yours to put your school on the board.
           </Empty>
         )}
       </Win>

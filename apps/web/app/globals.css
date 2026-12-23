@@ -16,10 +16,11 @@
   --chrome: #e4def8;
   --chrome-2: #d6cdf4;
   --ink: #1b1530;
-  --muted: #6c6488;
+  --muted: #635b7f;
   --line: #dcd4f5;
   --accent: #ff3d7f;
-  --accent-ink: #ffffff;
+  --accent-ink: #1b1530;
+  --accent-text: #c9104f;
   --select: #1b1530;
   --select-ink: #d4ff3a;
   --shadow: 0 1px 0 #fff inset, 0 20px 44px -20px rgba(60, 30, 140, 0.35);
@@ -39,6 +40,7 @@
   --line: #26263a;
   --accent: #ff2e93;
   --accent-ink: #0b0b0f;
+  --accent-text: #ff2e93;
   --select: #9b8cff;
   --select-ink: #0b0b0f;
   --shadow: 0 0 0 1px #2a2a3a, 0 30px 60px -20px rgba(255, 46, 147, 0.18);
@@ -83,6 +85,7 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
   --color-select: var(--select);
   --color-select-ink: var(--select-ink);
 
@@ -169,7 +172,7 @@
   display: none;
 }
 html.booting .boot {
-  display: grid;
+  display: block;
 }
 .boot.done {
   opacity: 0;

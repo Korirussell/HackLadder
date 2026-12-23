@@ -19,6 +19,10 @@ export const DESKTOP: { href: string; label: IconName }[] = [
   { href: "/me", label: "profile" },
 ];
 
+export function withSchools<T extends { href: string }>(items: readonly T[], show: boolean): T[] {
+  return items.filter((i) => show || i.href !== "/schools");
+}
+
 /** Whether a nav item is the current section: "/" only on the homepage, others by prefix. */
 export function isCurrent(href: string, pathname: string): boolean {
   if (href === "/") return pathname === "/";

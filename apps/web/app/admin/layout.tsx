@@ -38,7 +38,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </form>
         </nav>
       </header>
-      {children}
+      <main>{children}</main>
     </div>
   );
 }

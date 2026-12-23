@@ -6,7 +6,7 @@ import { climb, num } from "@/lib/format";
 export function Climb({ value, suffix, className = "" }: { value: number | null | undefined; suffix?: string; className?: string }) {
   const up = (value ?? 0) > 0;
   return (
-    <span className={`${up ? "text-accent" : "text-muted"} ${className}`}>
+    <span className={`${up ? "text-accent-text" : "text-muted"} ${className}`}>
       {climb(value)}
       {up && suffix}
     </span>
@@ -67,9 +67,7 @@ export function Pager({ page, last, href }: { page: number; last: number; href: 
         <Link href={href(page - 1)} className="hover:text-ink" rel="prev">
           prev
         </Link>
-      ) : (
-        <span className="opacity-40">prev</span>
-      )}
+      ) : null}
       <span>
         page {num(page)} / {num(last)}
       </span>
@@ -77,9 +75,7 @@ export function Pager({ page, last, href }: { page: number; last: number; href: 
         <Link href={href(page + 1)} className="hover:text-ink" rel="next">
           next
         </Link>
-      ) : (
-        <span className="opacity-40">next</span>
-      )}
+      ) : null}
     </span>
   );
 }

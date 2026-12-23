@@ -106,10 +106,11 @@ Two themes ship (2026-10-29): **Sakura** (light) and **Midnight** (dark), in tha
 | `--chrome` | `#E9E3D8` | `#2A2622` | `#E4DEF8` | `#191922` | title bars, tracks |
 | `--chrome-2` | `#DDD6C9` | `#35302A` | `#D6CDF4` | `#24242F` | inactive window lights |
 | `--ink` | `#17140F` | `#F2EEE5` | `#1B1530` | `#F3F1FA` | text, primary buttons |
-| `--muted` | `#6F685E` | `#A39B8E` | `#6C6488` | `#8E8AA3` | secondary text, rating down |
+| `--muted` | `#6F685E` | `#A39B8E` | `#635B7F` | `#8E8AA3` | secondary text, rating down |
 | `--line` | `#D6CFC2` | `#3A352E` | `#DCD4F5` | `#26263A` | borders, row rules |
 | `--accent` | `#FF5B14` | `#FF6A26` | `#FF3D7F` | `#FF2E93` | rating up, sticker, close light, featured outline |
-| `--accent-ink` | `#FFFFFF` | `#171512` | `#FFFFFF` | `#0B0B0F` | text on accent |
+| `--accent-ink` | `#FFFFFF` | `#171512` | `#1B1530` | `#0B0B0F` | text on accent |
+| `--accent-text` | | | `#C9104F` | `#FF2E93` | accent-colored text: rating up |
 | `--select` | `#2747FF` | `#6B85FF` | `#1B1530` | `#9B8CFF` | selected row, active nav, focus ring |
 | `--select-ink` | `#FFFFFF` | `#0E0E12` | `#D4FF3A` | `#0B0B0F` | text on selection |
 | `--rail` / `--rung` | ink / accent | ink / accent | ink / accent | ink / accent | the logo glyph in the menu bar |
@@ -118,7 +119,7 @@ Two themes ship (2026-10-29): **Sakura** (light) and **Midnight** (dark), in tha
 
 - **Accent is rationed.** It's used for: rating up, the sticker, the window close light, the featured card outline, the "#1" chip, and the chart's latest point and fill. If you're reaching for accent to make something pop, use size or weight instead.
 - **Selection color is the OS highlight**, used for the selected row, the active menu item, the current desktop icon and focus rings. It is never used for decoration.
-- **Rating changes:** up is shown in `--accent`, down in `--muted` (never red, since a dip isn't an error), and unchanged as `±0` in `--muted`.
+- **Rating changes:** a climb is shown in `--accent-text`. Anything else is a muted dash; the site never shows a loss.
 - **Contrast:** every theme must pass WCAG AA for `--ink` and `--muted` on both `--bg` and `--win`. Check Sakura's `--muted` especially.
 
 ### 4.2 Typography
@@ -148,7 +149,7 @@ Two families, each with one job:
   - Left: the logo glyph and "HackLadder".
   - Middle: nav items Hackers, Schools, Events, Upcoming, Crews, Method. The active item takes `--select`.
   - Right: the **countdown in timecode format** `DD:HH:MM:SS` to the next big event, with an accent dot. It replaces Brand Appart's local clock.
-- **Desktop icons** (fixed, left): the Brand Appart rail, reskinned. Each is a 52px rounded tile with a lowercase label under it: hackers, schools, events, crews, profile. The current page's tile takes `--select`.
+- **Desktop icons** (fixed, left): the Brand Appart rail, reskinned. Each is a 52px rounded tile with a lowercase label under it: hackers, schools, events, crews, profile. Schools appears here and in the menu once 5 schools have a rated member. The current page's tile takes `--select`.
 - **Claim button:** fixed top-right below the menu bar, in ink. Hidden on pages with their own claim step; signed-in owners see "Your profile" (`components/os/claim-button.tsx`).
 - **Windows:** every block of content lives in a window.
   - The title bar has three lights (the first in accent), a file-style title (`search.app`, `~/ladder`, `rating_history`, `treehacks_2026.mov`) and right-aligned meta.
@@ -188,11 +189,11 @@ Two families, each with one job:
 
 ### 4.5 Motion
 
-- **One orchestrated moment: the boot screen.** On the first visit per session, a centered panel shows `hackladder` on the left and `loading... 0%` on the right, a thin accent progress bar, and `412,880 hackers` / `12,400 hackathons` (live counts) beneath. It runs about 1 second, then fades out.
+- **One orchestrated moment: the boot window.** On the first visit per session, a small window in the bottom-right corner shows `hackladder` on the left and `loading... 0%` on the right, a thin accent progress bar, and `412,880 hackers` / `12,400 hackathons` (live counts) beneath. It runs about 1 second, then fades out.
   - Never call it an "os" in the copy.
   - Never show it twice in one session (track with `sessionStorage`, wrapped in try/catch).
   - Skip it under `prefers-reduced-motion`.
-  - It must never delay real content: render the page underneath, and the boot screen only covers it.
+  - It must never delay or cover real content.
 - Nothing else animates on load. No scroll-triggered entrances.
 - **Live elements:** the menu-bar countdown ticks every second.
 - Motion that answers an action is welcome: the search dropdown, a window "opening" when a row is clicked, a claim succeeding, a rating counter ticking up on profile load.
@@ -513,7 +514,7 @@ A crew is two or more people who were on the same team at 2 or more events (`rat
 
 ### 8.4 Schools
 
-School rating = mean score of the school's top 10 non-provisional hackers who were active this season (Aug–Jul). A school needs at least 5 rated members to appear.
+School rating = the mean of the school's top 10 hackers on the live board who were active that season (Aug–Jul), padded with 5 imaginary new hackers at 1,000 (`school_score`): (sum of top ≤10 + 5 × 1000) / (n + 5). A school appears from its first rated hacker, and the board labels schools with fewer than 3 ("based on N hackers"). (2026-12-16; it was the top 10 non-provisional hackers with at least 5 members, which left the board empty.)
 
 ### 8.5 Validation: the simulation is a regression test
 
@@ -540,6 +541,8 @@ The published score has its own test, `tests/test_published_score.py`, over this
 Pick whichever raises hacker correlation the most without breaking the other floors, and log the decision in §15.
 
 **2026-10-20:** (a) was tried on top of the field-size correction (strength factor exp(α·(top-10% pre-event μ−σ − global 90th pct)), α 0.5 to 1.5): hacker correlation fell from 0.62 to 0.55–0.59, so it was not adopted. The field-size correction alone raised it from 0.59 to 0.62. (b) and (c) are still open.
+
+**2026-12-16:** with the field-size correction in place, the simulation no longer shows the inflation: of 231 hackers whose every event was a beginner jam, **0** reach the top 5% by rating (0 truly belong there). (b) as a gain cap shrinking gains by exp(−(μ − field mean μ)/D) gave hacker correlation 0.602 / 0.616 / 0.620 for D = 2 / 4 / 8 (baseline 0.622) and event correlation 0.808–0.829 (baseline 0.840). A first-timer discount (gains × (1 − a × share of first-time entrants), a = 0.3 / 0.5 / 0.8) gave 0.621 / 0.620 / 0.619. Neither was adopted. Live ratings also count only in-person MLH events by default (§8.7), which keeps most beginner online jams out. Revisit only if the live board shows jam-only hackers near the top.
 
 ---
 
@@ -579,7 +582,7 @@ All public pages are statically generated with ISR (revalidated on publish throu
 | Route | Content |
 |---|---|
 | `/` | Hero search, top 5 ladder, school top 10, hardest 3 events, methodology teaser, claim CTA (exactly the reference) |
-| `/hackers` | Full ladder, paginated (50 per page). Filters: season (all-time or a season), school, country (later). Shows how many are on fewer than 3 events. |
+| `/hackers` | Full ladder, paginated (50 per page). Filters: established (3+ events), active year, school. "Jump to me" and find a username. |
 | `/h/[slug]` | Profile: name, rating, percentile, monthly change, rating-history chart, events table (event, date, placement, prize, rating change), frequent teammates, best crew, claim CTA or claimed badge, "Something wrong?" |
 | `/schools` | School ladder, by season |
 | `/s/[slug]` | School page: rating, rank, top hackers, recent wins, rival schools nearby in rank |
@@ -597,7 +600,7 @@ All public pages are statically generated with ISR (revalidated on publish throu
 | `/remove` | No-login removal: hides at once, permanent with a bio code |
 | `/privacy` | Privacy notice (draft) |
 | `/og/h/[slug]`, `/og/s/[slug]`, `/og/e/[slug]` | 1200×630 share cards styled as an OS window on the warped grid: giant rank numeral, name, rating, "Top 3%", best win. Profiles render in their owner's `profile_theme`. |
-| `/upcoming` (Phase 2) | Upcoming events with field-strength forecasts and, for signed-in claimed users, "your odds" |
+| `/upcoming` | Upcoming MLH events with format and country filters, Google Calendar links and an iCalendar feed. Forecasts and personal odds are not built. |
 
 ---
 
@@ -670,12 +673,12 @@ Work top to bottom. Check items off here as they're done.
 - [x] Auth, claim flow, merges, `/me` (with the profile theme picker), `/remove`, corrections plus `/admin/corrections`
 - [x] Pipeline applies approved project and prize corrections in `hl rate`
 - [x] GitHub claiming (off until the provider is enabled in Supabase)
-- [ ] Emails: claim confirmation, weekly "you moved" digest (opt-in)
+- [x] Results email, opt-in (`hl email results`; off until Resend is set up)
 
 ### Phase 4: Launch
-- [ ] Analytics events: `search`, `profile_view`, `claim_started`, `claim_verified`, `share_card_downloaded`
-- [ ] Load test search; Lighthouse ≥ 95 on home and profile
-- [ ] Launch plan: hackathon Discords, r/hackathon, X during a big hackathon weekend; seed share cards for top 100 hackers' schools
+- [x] Daily counts of searches, profile views, shares and claims (`site_counts`, `/admin`)
+- [x] Search under 150 ms at p95; browser tests and accessibility checks in CI
+- [ ] Launch, following `docs/launch-checklist.md`
 
 ### Phase 5: Useful
 - [ ] `/upcoming` with field-strength forecasts and personal odds
@@ -707,6 +710,7 @@ uv run hl crawl events [--limit N] [--slug S]  # galleries + projects for in-sco
 uv run hl add lookup [--username U]            # add yourself: read waiting requests' portfolios and queue their events (no lock)
 uv run hl add crawl                            # crawl the queued events of every open request
 uv run hl add finish                           # mark every open request whose queued events are loaded as live
+DATABASE_URL=... uv run python scripts/pair_test.py  # 20 pairs for the 10-person test in docs/launch-checklist.md
 uv run hl email results [--send]               # opt-in result emails; a dry run without --send
 uv run hl parse --all
 uv run hl rate                                 # replay, analyze, write *_next, publish_gold(), refresh search
@@ -721,7 +725,7 @@ cd apps/web
 pnpm i
 pnpm dev
 pnpm test && pnpm typecheck && pnpm lint
-pnpm e2e
+pnpm e2e                    # builds, then runs the main journeys and axe against a fake backend
 
 # database
 supabase start
@@ -847,6 +851,15 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - **Duplicates:** nothing had ever filled `merge_candidates`. `find_duplicates()` runs after each rating run and lists accounts with the same full name that share a teammate or a project, unless they were on rival projects at one event. The snapshot has 1,210 pairs (264 kB, 2.2 s). Admins decide at `/admin/duplicates`; owners see theirs on `/me`.
   - **Corrections apply themselves.** An approved project or prize fix is stored on the correction (`project_id`, `prizes`) and applied to the inputs at the start of every rating run, so a later crawl can't undo it (`rate/corrections.py`).
   - `/privacy` is a draft. `docs/privacy/open-questions.md` lists what a lawyer has to answer.
+- 2026-12-23: **Interface finish** (phase 5). `RATING_VERSION` 6: the school board now averages the published score.
+  - **Ladder:** filters for established (3+ events), active year and school, and "jump to me" (`ladder_position()`), which uses the owner's profile or any Devpost username.
+  - **Schools** leave the menu, desktop icons and homepage until 5 schools have a rated member (`hasSchoolBoard`, `chrome` tag). `/schools` still works.
+  - **Boot screen** is a corner window that covers nothing, so it can't delay the first useful view.
+  - **Accessibility:** axe finds nothing on 33 page types at 1440 and 390 px, light and dark. Sakura `--muted` went from `#6C6488` to `#635B7F`, `--accent-ink` is dark, and pink text uses the new `--accent-text`. Keyboard use of search, claim, share and profile was checked by script; no real screen reader was used.
+  - **Speed**, slow phone profile (4x CPU, 150 ms, 1.4 Mbps, local server), median largest paint: home 828 ms, ladder 868, profile 848, event 948. Profile JavaScript is about 152 KB, over the 120 KB target; it was not cut.
+  - **Search**, 400 queries on the snapshot, database time only: p50 39 to 15 ms, p95 326 to 41 ms, worst 851 to 93 ms. Queries of 2 or 3 characters now match only usernames and name prefixes, from a small extra index (`search_index_prefix`), because trigrams can't narrow them.
+  - **Claim to profile was broken:** the first request after `updateTag()` gets the old page, and a client-side navigation gets only the shell and crashes React (#412). "See your profile" crashed 6 times out of 6 when clicked at once. `FreshLink` asks for the page until it says "claimed", then loads it: 25 of 25, including a cold server. Measured on `next start`; Vercel wasn't tested. Neither `revalidatePath` nor `expire: 0` helped.
+  - **Browser tests:** `pnpm e2e` builds the site against `e2e/fake-backend.mjs`, which stands in for Supabase with invented people, so CI needs no secrets and never contacts Devpost. It doesn't test the SQL; pgTAP does.
 - 2026-10-23: Usage warnings (Vercel ISR writes at 75% of Hobby's 200k; Supabase Nano "depleting its Disk IO budget"). Diagnosis:
   - **Vercel:** about 80k crawlable URLs (70k profiles, mostly provisional, and 10k empty school pages) regenerated hourly and after every publish, with output that really changed: live counts in the chrome, ratings during the backfill.
   - **Supabase:** writes, not reads (100% cache hit, 1.6 GB of WAL since 2026-10-02). The sources were the backfill, about 2 full republishes a day, and no-op upserts (124k account rewrites).
@@ -861,7 +874,9 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - Loaders skip unchanged accounts, projects, prizes, teams and hackathons.
 
   Incremental rating recompute was rejected: the full replay is what makes ratings reproducible.
+- 2026-12-16: **School boards shrink toward a new hacker instead of requiring 5 members** (owner's call). The board showed 0 schools: a school needed 5 claimed, non-provisional hackers active this season. Now everyone on the live board counts and a school's score is (top ≤10 scores + 5 × 1000) / (n + 5) (§8.4), a Bayesian average, so one 1,500 hacker scores ~1,083 and can't beat five 1,300 hackers (1,150). Schools with under 3 hackers are labelled, not hidden.
 - 2026-10-15: The domain is www.hackladder.com (apex redirects to www). Hosting: Vercel for `apps/web` (root directory `apps/web`), Supabase for data and auth, GitHub Actions for the scheduled pipeline, and a laptop for the multi-day backfill. Production env vars: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_SITE_URL=https://www.hackladder.com, GITHUB_DISPATCH_TOKEN, and optionally REVALIDATE_SECRET (also a GitHub Actions secret).
+- 2026-12-16: **/upcoming gets format and country filters and calendar exports.** The filters run in the browser over the cached list (≤120 events), so the page stays one cached render instead of one per filter combination. `upcoming_events` also returns the MLH country code (migration `20261228000100`). Each event links to a Google Calendar template (no server work), and `/upcoming/calendar.ics` is a subscribable iCalendar feed, CDN-cached for an hour (`lib/ics.ts`). Still to come: a "how hard this event usually is" badge from past editions, which needs upcoming MLH events linked to their series.
 - 2026-10-14: The web app is a standalone pnpm project in `apps/web` (no root workspace yet). There's one JS package; add a workspace when a second one appears.
 
 ---

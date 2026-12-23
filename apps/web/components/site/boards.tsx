@@ -10,7 +10,7 @@ import { Climb } from "./bits";
  * The ladder as a file list (§4.4): mono headers, the first row shown selected with a big
  * numeral, the rating in mono with the monthly change beneath it.
  */
-export function LadderTable({ rows, selectFirst = true }: { rows: LadderRow[]; selectFirst?: boolean }) {
+export function LadderTable({ rows, selectFirst = true, highlight }: { rows: LadderRow[]; selectFirst?: boolean; highlight?: string | null }) {
   return (
     <table className="w-full border-collapse">
       <thead>
@@ -31,7 +31,8 @@ export function LadderTable({ rows, selectFirst = true }: { rows: LadderRow[]; s
           return (
             <tr
               key={r.slug}
-              className={`group border-b border-line last:border-b-0 ${sel ? "bg-select text-select-ink" : "hover:bg-[color-mix(in_srgb,var(--chrome)_50%,transparent)]"}`}
+              id={`h-${r.slug}`}
+              className={`group border-b border-line last:border-b-0 ${r.slug === highlight ? "outline-3 -outline-offset-3 outline-select" : ""} ${sel ? "bg-select text-select-ink" : "hover:bg-[color-mix(in_srgb,var(--chrome)_50%,transparent)]"}`}
               aria-selected={sel || undefined}
             >
               <td
@@ -85,9 +86,13 @@ export function BarList({ rows, max }: { rows: SchoolRow[]; max: number }) {
           className="grid grid-cols-[28px_1fr_120px_56px] items-center gap-3.5 border-b border-line px-3.5 py-[11px] last:border-b-0 max-[980px]:grid-cols-[24px_1fr_52px]"
         >
           <span className="sys text-muted">{r.rank}</span>
-          <Link href={`/s/${r.slug}`} className="truncate font-semibold hover:underline">
-            {r.name}
-          </Link>
+          <span className="truncate">
+            <Link href={`/s/${r.slug}`} className="font-semibold hover:underline">
+              {r.name}
+            </Link>
+            {/* A small sample is labelled, not hidden (§8.4). */}
+            {r.members < 3 && <span className="sys ml-2 text-muted">based on {plural(r.members, "hacker")}</span>}
+          </span>
           <span className="h-1.5 rounded-[3px] bg-chrome max-[980px]:hidden" aria-hidden="true">
             <i className="block h-full rounded-[3px] bg-ink" style={{ width: `${Math.max(4, (100 * r.rating) / max)}%` }} />
           </span>
@@ -99,7 +104,7 @@ export function BarList({ rows, max }: { rows: SchoolRow[]; max: number }) {
 }
 
 /** The media-player event card (§4.4); the featured card gets the accent outline. */
-export function PlayerCard({ e, featured }: { e: EventBoardRow; featured?: boolean }) {
+export function PlayerCard({ e, featured, as: Title = "h3" }: { e: EventBoardRow; featured?: boolean; as?: "h2" | "h3" }) {
   return (
     <Link
       href={`/e/${e.slug}`}
@@ -120,7 +125,7 @@ export function PlayerCard({ e, featured }: { e: EventBoardRow; featured?: boole
           <span className="sys mt-1 block text-[11.5px] text-muted">event rating · {odds(e.win_odds)} odds</span>
         </div>
       </Screen>
-      <h3 className="px-3.5 text-[22px] font-extrabold tracking-[-0.04em]">{e.title}</h3>
+      <Title className="px-3.5 text-[22px] font-extrabold tracking-[-0.04em]">{e.title}</Title>
       <p className="px-3.5 pt-0.5 text-[13px] text-muted">
         {[e.is_online ? "Online" : e.location, plural(e.teams, "team"), `${num(e.elite)} elite`].filter(Boolean).join(" · ")}
       </p>

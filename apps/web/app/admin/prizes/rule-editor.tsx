@@ -73,9 +73,9 @@ export function RuleEditor({ rule, allRules, defaultTier }: { rule: EditableRule
         {state.ok && !pending && <span role="status" className="text-[15px] text-muted">Saved. Applies at the next rating run.</span>}
       </div>
       {[...problems, ...state.errors].length > 0 && (
-        <ul role="alert" className="list-disc pl-5 text-[15px]">
+        <div role="alert"><ul className="list-disc pl-5 text-[15px]">
           {[...new Set([...problems, ...state.errors])].map((p) => <li key={p}>{p}</li>)}
-        </ul>
+        </ul></div>
       )}
     </form>
   );

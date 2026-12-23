@@ -22,19 +22,24 @@ from hackladder.db import Connection
 from hackladder.rate.corrections import apply_corrections
 from hackladder.rate.crews import crews
 from hackladder.rate.events import analyze
-from hackladder.rate.model import Event, Team, prize_bonus, replay, team_rank
+from hackladder.rate.model import DISPLAY_BASE, Event, Team, prize_bonus, replay, team_rank
 from hackladder.rate.published import PARAMETERS, publish
 from hackladder.rate.refresh import changed_page_tags
 from hackladder.rate.series import Edition, Series, group_editions
 
-MIN_SCHOOL_MEMBERS = 5
+# School boards (§8.4): a school's score is the mean of its top SCHOOL_TOP_N hackers' scores,
+# padded with SCHOOL_PRIOR_WEIGHT imaginary new hackers (DISPLAY_BASE), so a school appears from
+# its first rated hacker but can't top the board on one lucky score (§15 2026-12-16).
 SCHOOL_TOP_N = 10
+SCHOOL_PRIOR_WEIGHT = 5
 # Bump whenever the code changes what a rating run publishes (math, display scale, what gets
 # stored), so `hl rate --if-changed` rebuilds once after the deploy instead of skipping because
 # the data and config haven't changed. 2: display scale 200, win-odds noise beta, ratings.rank.
-# 3 is the school board (feat/school-board-shrinkage). 4: series grouped by event name.
+# 3: school boards shrink toward a new hacker and count everyone on the live board.
+# 4: series grouped by event name.
 # 5: the published score (rate/published.py) replaces mu - 3 sigma everywhere it is shown.
-RATING_VERSION = 5
+# 6: published score and school boards together.
+RATING_VERSION = 6
 
 
 def board_order(
@@ -214,7 +219,7 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
     min_events = config.settings.provisional_min_events
     scores = {p: published.score(p) for p in rep.ratings}
     # Everyone is ranked from their first event; "provisional" (under min_events) is now only a
-    # label, and school ratings still count only non-provisional hackers (§8.4).
+    # label. School boards count everyone on the live board too, shrunk toward a new hacker (§8.4).
     hidden = {r[0] for r in conn.execute("select id from public.people where hidden").fetchall()}
     ladder = board_order(
         rep,
@@ -225,7 +230,6 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
     )
     rank = {p: i + 1 for i, p in enumerate(ladder)}
     top_percent = {p: 100 * n / len(ladder) for p, n in rank.items()}
-    ranked = [p for p in ladder if rep.stats[p].events >= min_events]  # school boards (§8.4)
     with conn.cursor() as cur:
         cur.executemany(
             "insert into public.ratings_next values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
@@ -257,7 +261,7 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
         )
         cur.executemany(
             "insert into public.school_ratings_next values (%s, %s, %s, %s, %s)",
-            _school_rows(conn, rep, scores, ranked),
+            _school_rows(conn, rep, scores, ladder),
         )
     run_row = conn.execute("insert into public.pipeline_runs (job) values ('rate') returning id").fetchone()
     assert run_row is not None
@@ -296,24 +300,41 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
 
 
 def _school_rows(
-    conn: Connection, rep: Any, scores: dict[Any, int], ranked: list[Any]
+    conn: Connection, rep: Any, scores: dict[Any, int], board: list[Any]
 ) -> list[tuple[Any, ...]]:
-    """§8.4: per season, mean score of a school's top 10 non-provisional hackers active that season."""
+    """§8.4: per season, every school with a hacker on the live board who competed that season."""
     school_of = dict(
         conn.execute("select id, school_id from public.people where school_id is not null").fetchall()
     )
-    eligible = set(ranked)
+    eligible = set(board)
     active: dict[tuple[int, str], set[Any]] = defaultdict(set)
     for h in rep.history:
         if h.person in school_of and h.person in eligible:
             active[(school_of[h.person], season_of(h.ends_on))].add(h.person)
+    return school_board_rows({key: [scores[p] for p in people] for key, people in active.items()})
+
+
+def school_score(member_scores: list[int]) -> float:
+    """Mean of the top SCHOOL_TOP_N scores plus SCHOOL_PRIOR_WEIGHT new hackers at DISPLAY_BASE.
+
+    One 1,500 hacker scores (1500 + 5 * 1000) / 6, about 1083; five at 1,300 score 1150, so depth beats a
+    lone star, and adding anyone above DISPLAY_BASE to a school with fewer than SCHOOL_TOP_N
+    members only raises it."""
+    top = sorted(member_scores, reverse=True)[:SCHOOL_TOP_N]
+    return (sum(top) + SCHOOL_PRIOR_WEIGHT * DISPLAY_BASE) / (len(top) + SCHOOL_PRIOR_WEIGHT)
+
+
+def school_board_rows(members: dict[tuple[int, str], list[int]]) -> list[tuple[int, str, float, int, int]]:
+    """(school, season, score, members, rank) for every school with a rated member that season.
+
+    Ranks are per season, best score first; ties go to more members, then the lower school id."""
     by_season: dict[str, list[tuple[int, float, int]]] = defaultdict(list)
-    for (school, season), people in active.items():
-        if len(people) >= MIN_SCHOOL_MEMBERS:
-            top = sorted((scores[p] for p in people), reverse=True)[:SCHOOL_TOP_N]
-            by_season[season].append((school, sum(top) / len(top), len(people)))
+    for (school, season), member_scores in members.items():
+        if member_scores:
+            by_season[season].append((school, school_score(member_scores), len(member_scores)))
     rows = []
     for season, entries in by_season.items():
-        for rank, (school, avg, n) in enumerate(sorted(entries, key=lambda e: -e[1]), start=1):
-            rows.append((school, season, avg, n, rank))
+        ordered = sorted(entries, key=lambda e: (-e[1], -e[2], e[0]))
+        for rank, (school, score, n) in enumerate(ordered, start=1):
+            rows.append((school, season, score, n, rank))
     return rows

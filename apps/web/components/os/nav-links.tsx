@@ -5,15 +5,17 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 import { Icon } from "./icons";
-import { DESKTOP, isCurrent, MENU } from "./nav";
+import { DESKTOP, isCurrent, MENU, withSchools } from "./nav";
+
+type NavProps = { pathname: string | null; schools: boolean };
 
 // usePathname suspends on routes whose params aren't known at build time, so every nav that
 // marks the current page renders a plain version as its fallback (Next docs: usePathname).
 
-function Menu({ pathname }: { pathname: string | null }) {
+function Menu({ pathname, schools }: NavProps) {
   return (
     <nav aria-label="Main" className="flex gap-1 max-[980px]:hidden">
-      {MENU.map((m) => (
+      {withSchools(MENU, schools).map((m) => (
         <Link
           key={m.href}
           href={m.href}
@@ -27,13 +29,13 @@ function Menu({ pathname }: { pathname: string | null }) {
   );
 }
 
-function Desktop({ pathname }: { pathname: string | null }) {
+function Desktop({ pathname, schools }: NavProps) {
   return (
     <nav
       aria-label="Sections"
       className="fixed top-[calc(var(--spacing-menu)+28px)] left-[18px] z-[5] flex flex-col gap-3.5 max-[980px]:hidden"
     >
-      {DESKTOP.map((d) => (
+      {withSchools(DESKTOP, schools).map((d) => (
         <Link
           key={d.href}
           href={d.href}
@@ -50,14 +52,14 @@ function Desktop({ pathname }: { pathname: string | null }) {
   );
 }
 
-function withPathname(View: (p: { pathname: string | null }) => React.ReactNode) {
-  function Active() {
-    return <View pathname={usePathname()} />;
+function withPathname(View: (p: NavProps) => React.ReactNode) {
+  function Active({ schools }: { schools: boolean }) {
+    return <View pathname={usePathname()} schools={schools} />;
   }
-  return function Nav() {
+  return function Nav({ schools }: { schools: boolean }) {
     return (
-      <Suspense fallback={<View pathname={null} />}>
-        <Active />
+      <Suspense fallback={<View pathname={null} schools={schools} />}>
+        <Active schools={schools} />
       </Suspense>
     );
   };

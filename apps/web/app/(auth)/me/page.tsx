@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { signOut } from "@/app/(auth)/actions";
 import { altButtonClass, Button, Empty } from "@/components/site/bits";
+import { FreshLink } from "@/components/site/fresh-link";
 import { LoadingWin } from "@/components/site/loading";
 import { SectionHead, Win } from "@/components/os/window";
 import { asPage, type HackerPage } from "@/lib/pages";
@@ -126,9 +127,9 @@ async function Dashboard() {
             <p className="text-sub">
               <b>{me.display_name}</b>
             </p>
-            <Button href={`/h/${me.slug}`} alt>
+            <FreshLink href={`/h/${me.slug}`} className={altButtonClass}>
               View profile
-            </Button>
+            </FreshLink>
           </div>
         </Win>
         <Win title="photo" meta="claim perk">

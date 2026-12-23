@@ -149,11 +149,11 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
             {podium.map((w) => (
               <div key={w.project_slug} className="p-[18px]">
                 <span className="sys text-[11px] text-muted">{w.prizes[0] ?? tierLabel(w.tier)}</span>
-                <h3 className="mt-1.5 mb-1 text-[22px] font-extrabold tracking-[-0.04em]">
+                <h2 className="mt-1.5 mb-1 text-[22px] font-extrabold tracking-[-0.04em]">
                   <a href={devpostProject(w.project_slug)} target="_blank" rel="noreferrer" className="hover:underline">
                     {w.title}
                   </a>
-                </h3>
+                </h2>
                 <p className="text-[13px] text-muted">
                   <Members members={w.members} />
                   {w.team_rating ? ` · avg ${num(w.team_rating)}` : ""}

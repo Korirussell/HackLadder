@@ -59,7 +59,7 @@ async function claimWithGitHub(_prev: ClaimState, formData: FormData): Promise<C
   const { data, error } = await supabase.rpc("claim_with_github", { p_username: username });
   if (error) return { step: "start", error: friendlyError(error), username, unknown: isUnknownAccount(error) };
   const result = claimResultMessage(String(data));
-  return result.ok ? claimed(supabase, result.message) : { step: "start", error: result.message, username };
+  return result.ok ? claimed(supabase, data === "merged" ? "Verified. That account's results now count on your profile." : "It's yours.") : { step: "start", error: result.message, username };
 }
 
 /** Resume an open code from the list on /claim. */

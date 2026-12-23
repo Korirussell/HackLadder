@@ -44,7 +44,7 @@ async function Body({ searchParams }: Pick<PageProps<"/corrections/new">, "searc
     <div className="max-w-[720px]">
       <Win title="correction.app" meta={`about ${person.display_name}`}>
         {auth?.claims ? (
-          <CorrectionForm person={person.slug} events={person.events.map((e) => e.title)} />
+          <CorrectionForm person={person.slug} entries={person.events.map((e) => ({ event: e.slug, project: e.project_slug, label: `${e.title}: ${e.project}` }))} />
         ) : (
           <Empty action={<Button href={`/sign-in?next=${encodeURIComponent(`/corrections/new?person=${person.slug}`)}`}>Sign in to send it</Button>}>
             Sign in first, so we can tell you when it&apos;s fixed. Want your profile gone instead?{" "}

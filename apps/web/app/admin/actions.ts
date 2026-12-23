@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 
 import { requireAdmin } from "@/lib/admin";
+import { projectSlug } from "@/lib/claim";
 import { dispatchWorkflow as startWorkflow } from "@/lib/github";
 import { nearestFirst, type PriorMatch, searchPattern } from "@/lib/mlh-review";
 import { type PrizeRule, validateRule } from "@/lib/prize-tiers";
@@ -287,8 +288,6 @@ export async function requestRecompute(): Promise<FormState> {
 }
 
 // ---------------------------------------------------------------- corrections (§9.5)
-// Approving records the decision; the input change itself is made by the admin (prize
-// overrides, event settings) or, for a school, by approve_school_correction().
 export async function reviewCorrection(_prev: FormState, f: FormData): Promise<FormState> {
   const { supabase, userId } = await requireAdmin("/admin/corrections");
   const id = int(f, "id");
@@ -302,11 +301,46 @@ export async function reviewCorrection(_prev: FormState, f: FormData): Promise<F
     refresh();
     return OK;
   }
+  if (decision === "approve_result") {
+    const project = projectSlug(text(f, "project"));
+    const event = text(f, "event");
+    if (!project || !event) return fail("Give the project and the event.");
+    const { error } = await supabase.rpc("approve_result_correction", {
+      p_id: id,
+      p_project: project,
+      p_event: event,
+      p_prizes: text(f, "prizes").split("\n").map((p) => p.trim()).filter(Boolean),
+      ...(note && { p_note: note }),
+    });
+    if (error) return fail(`Not saved: ${error.message}`);
+    refresh();
+    return OK;
+  }
   if (decision !== "approved" && decision !== "rejected") return fail("Approve or reject it.");
   const { error } = await supabase
     .from("corrections")
     .update({ status: decision, reviewer: userId, reviewed_at: new Date().toISOString(), note })
     .eq("id", id);
+  if (error) return fail(`Not saved: ${error.message}`);
+  refresh();
+  return OK;
+}
+
+export async function confirmRemoval(_prev: FormState, f: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin("/admin/corrections");
+  const { error } = await supabase.rpc("confirm_removal", { p_person: int(f, "person") });
+  if (error) return fail(`Not saved: ${error.message}`);
+  refresh();
+  return OK;
+}
+
+export async function reviewDuplicate(_prev: FormState, f: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin("/admin/duplicates");
+  const { error } = await supabase.rpc("review_duplicate", {
+    p_a: int(f, "a"),
+    p_b: int(f, "b"),
+    p_same: text(f, "decision") === "same",
+  });
   if (error) return fail(`Not saved: ${error.message}`);
   refresh();
   return OK;

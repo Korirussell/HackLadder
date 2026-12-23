@@ -145,7 +145,7 @@ export function LayoutEditor({ trophies, events, layout }: { trophies: Trophy[];
     });
 
   return (
-    <div className="grid gap-6 p-[22px]">
+    <div className="grid grid-cols-1 gap-6 p-[22px]">
       <fieldset className="grid gap-2">
         <legend className="mb-2 font-semibold">Show projects as</legend>
         <div className="flex flex-wrap gap-2">
@@ -159,10 +159,10 @@ export function LayoutEditor({ trophies, events, layout }: { trophies: Trophy[];
       </fieldset>
 
       {order.length > 0 && (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <p className="font-semibold">Trophy cabinet order</p>
           <p className="text-[14px] text-muted">Drag to rearrange, or use the arrows. The first ones are what visitors see first.</p>
-          <ol className="grid gap-1.5">
+          <ol className="grid grid-cols-1 gap-1.5">
             {order.map((key, i) => {
               const t = byKey.get(key);
               if (!t) return null;
@@ -212,12 +212,12 @@ export function LayoutEditor({ trophies, events, layout }: { trophies: Trophy[];
       )}
 
       {events.length > 0 && (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <p className="font-semibold">Projects</p>
           <p className="text-[14px] text-muted">
             Pin up to {MAX_PINNED} to show first. Hiding a project only takes it off your profile; it still counts for your rating.
           </p>
-          <ul className="grid gap-1.5">
+          <ul className="grid grid-cols-1 gap-1.5">
             {events.map((e) => {
               const isPinned = pinned.includes(e.project_id) && !hiddenSet.has(e.project_id);
               const isHidden = hiddenSet.has(e.project_id);

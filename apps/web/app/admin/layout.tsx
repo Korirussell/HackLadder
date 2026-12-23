@@ -10,6 +10,7 @@ const SECTIONS = [
   { href: "/admin/events", label: "Events" },
   { href: "/admin/mlh", label: "MLH matches" },
   { href: "/admin/corrections", label: "Corrections" },
+  { href: "/admin/duplicates", label: "Duplicates" },
   { href: "/admin/prizes", label: "Prize tiers" },
   { href: "/admin/ranks", label: "Ranks and settings" },
   { href: "/admin/changes", label: "Change log" },

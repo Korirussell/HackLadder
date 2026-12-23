@@ -175,7 +175,11 @@ export default async function Method() {
               <Link href="/remove" className="underline">
                 Remove yourself
               </Link>{" "}
-              with no account and no questions. Your results still count for the people you competed against, shown as
+              with no account and no questions. The{" "}
+              <Link href="/privacy" className="underline">
+                privacy notice
+              </Link>{" "}
+              says what we keep. Your results still count for the people you competed against, shown as
               &ldquo;Hidden hacker&rdquo;.
             </p>
           </div>

@@ -2512,6 +2512,34 @@ export type Database = {
       my_result_emails: { Args: never; Returns: boolean }
       set_result_emails: { Args: { p_on: boolean }; Returns: boolean }
       stop_emails: { Args: { p_token: string }; Returns: boolean }
+      request_removal: { Args: { p_username: string; p_visitor?: string }; Returns: string }
+      confirm_removal: { Args: { p_person: number }; Returns: undefined }
+      waiting_removals: {
+        Args: never
+        Returns: { display_name: string; person_id: number; requested_at: string; restores_on: string; usernames: string[] }[]
+      }
+      duplicate_queue: {
+        Args: { p_limit?: number }
+        Returns: {
+          account_a: number
+          account_b: number
+          events_a: number
+          events_b: number
+          name: string
+          reasons: Json
+          score: number
+          slug_a: string
+          slug_b: string
+          username_a: string
+          username_b: string
+          waiting: number
+        }[]
+      }
+      review_duplicate: { Args: { p_a: number; p_b: number; p_same: boolean }; Returns: string }
+      approve_result_correction: {
+        Args: { p_event: string; p_id: number; p_note?: string; p_prizes?: string[]; p_project: string }
+        Returns: undefined
+      }
       count_event: { Args: { p_event: string }; Returns: undefined }
       provisional_count: { Args: never; Returns: number }
       publish_gold: { Args: never; Returns: undefined }

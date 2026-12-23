@@ -19,6 +19,7 @@ from psycopg.types.json import Jsonb
 
 from hackladder.config import RatingConfig, load_rating_config
 from hackladder.db import Connection
+from hackladder.rate.corrections import apply_corrections
 from hackladder.rate.crews import crews
 from hackladder.rate.events import analyze
 from hackladder.rate.model import Event, Team, prize_bonus, replay, team_rank
@@ -150,7 +151,8 @@ select concat_ws('|',
      from public.accounts),
   (select count(*) || ':' || coalesce(sum(hashtext(project_id || ':' || prize_name)::bigint), 0)
      from public.prizes_won),
-  (select count(*) || ':' || coalesce(sum(hashtext(id || ':' || coalesce(school_id, 0))::bigint), 0)
+  (select count(*) || ':' || coalesce(sum(hashtext(
+          id || ':' || coalesce(school_id, 0) || ':' || hidden)::bigint), 0)
      from public.people),
   (select count(*) || ':' || coalesce(sum(hashtext(concat_ws(':', id, slug, url, title, ends_on))::bigint), 0)
      from public.hackathons),
@@ -181,6 +183,9 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
     inputs match the last published run: every publish invalidates the whole site's cache and
     rewrites ~160k rows, so a no-op run is pure cost (Vercel ISR writes, Supabase Disk IO)."""
     config = load_rating_config(conn)
+    conn.execute("select public.restore_unconfirmed_removals()")
+    apply_corrections(conn, config)
+    conn.commit()
     fingerprint = input_fingerprint(conn, config)
     if if_changed and fingerprint == last_fingerprint(conn):
         return None
@@ -275,6 +280,7 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
             run_row[0],
         ),
     )
+    conn.execute("select public.find_duplicates()")
     conn.commit()
     conn.execute("refresh materialized view concurrently public.search_index")
     conn.commit()

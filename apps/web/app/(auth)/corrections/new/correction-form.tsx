@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { buttonClass, fieldClass } from "@/components/site/bits";
 
 import { type CorrectionState, sendCorrection } from "./actions";
 import { CORRECTION_KINDS } from "./kinds";
 
-export function CorrectionForm({ person, events }: { person: string; events: string[] }) {
+type Entry = { event: string; project: string; label: string };
+
+export function CorrectionForm({ person, entries }: { person: string; entries: Entry[] }) {
   const [state, action, pending] = useActionState<CorrectionState, FormData>(sendCorrection, { status: "idle" });
+  const [kind, setKind] = useState("");
   if (state.status === "sent") {
     return (
       <div className="grid gap-4 p-[22px]" role="status">
@@ -25,7 +28,7 @@ export function CorrectionForm({ person, events }: { person: string; events: str
       <input type="hidden" name="person" value={person} />
       <label className="grid gap-1.5">
         <span className="font-semibold">What&apos;s wrong</span>
-        <select name="kind" required defaultValue="" className={fieldClass}>
+        <select name="kind" required value={kind} onChange={(e) => setKind(e.target.value)} className={fieldClass}>
           <option value="" disabled>
             Pick one
           </option>
@@ -36,18 +39,25 @@ export function CorrectionForm({ person, events }: { person: string; events: str
           ))}
         </select>
       </label>
-      {events.length > 0 && (
+      {kind === "add_to_project" ? (
         <label className="grid gap-1.5">
-          <span className="font-semibold">Which event (if it&apos;s about one)</span>
-          <select name="event" defaultValue="" className={fieldClass}>
-            <option value="">Not about one event</option>
-            {events.map((e) => (
-              <option key={e} value={e}>
-                {e}
-              </option>
-            ))}
-          </select>
+          <span className="font-semibold">Devpost project link</span>
+          <input name="project" placeholder="devpost.com/software/project-name" inputMode="url" className={fieldClass} />
         </label>
+      ) : (
+        entries.length > 0 && (
+          <label className="grid gap-1.5">
+            <span className="font-semibold">Which project (if it&apos;s about one)</span>
+            <select name="entry" defaultValue="" className={fieldClass}>
+              <option value="">Not about one project</option>
+              {entries.map((e) => (
+                <option key={`${e.event}/${e.project}`} value={`${e.event}/${e.project}`}>
+                  {e.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )
       )}
       <label className="grid gap-1.5">
         <span className="font-semibold">Details</span>

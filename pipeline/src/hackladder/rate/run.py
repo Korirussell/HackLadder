@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
@@ -20,16 +19,18 @@ from psycopg.types.json import Jsonb
 from hackladder.config import RatingConfig, load_rating_config
 from hackladder.db import Connection
 from hackladder.rate.crews import crews
-from hackladder.rate.events import analyze, series_key
+from hackladder.rate.events import analyze
 from hackladder.rate.model import Event, Team, display, prize_bonus, replay, team_rank
 from hackladder.rate.refresh import changed_page_tags
+from hackladder.rate.series import Edition, Series, group_editions
 
 MIN_SCHOOL_MEMBERS = 5
 SCHOOL_TOP_N = 10
 # Bump whenever the code changes what a rating run publishes (math, display scale, what gets
 # stored), so `hl rate --if-changed` rebuilds once after the deploy instead of skipping because
 # the data and config haven't changed. 2: display scale 200, win-odds noise beta, ratings.rank.
-RATING_VERSION = 2
+# 3 is the school board (feat/school-board-shrinkage). 4: series grouped by event name.
+RATING_VERSION = 4
 
 
 def board_order(rep: Any, hidden: set[Any], *, today: date, inactive_after_months: int) -> list[Any]:
@@ -112,26 +113,23 @@ def load_events(
     return events, meta
 
 
-def _series_ids(
-    conn: Connection, keys: dict[int, str], meta: dict[int, tuple[str, str, str]]
-) -> dict[str, int]:
+def _series_ids(conn: Connection, series: dict[int, Series]) -> dict[str, int]:
     """Upsert event_series and point hackathons at them (manual series_overrides win)."""
     ids: dict[str, int] = {}
-    for hid, key in keys.items():
-        if key not in ids:
-            name = re.sub(r"\s*(19|20)\d{2}.*$", "", meta[hid][2]) or key
+    for hid, group in series.items():
+        if group.slug not in ids:
             row = conn.execute(
                 "insert into public.event_series (slug, name) values (%s, %s)"
-                " on conflict (slug) do update set slug = excluded.slug returning id",
-                (key, name),
+                " on conflict (slug) do update set name = excluded.name returning id",
+                (group.slug, group.name),
             ).fetchone()
             assert row is not None
-            ids[key] = int(row[0])
+            ids[group.slug] = int(row[0])
         conn.execute(
             "update public.hackathons h set series_id = coalesce("
             " (select o.series_id from public.series_overrides o where o.hackathon_id = h.id), %s)"
             " where h.id = %s",
-            (ids[key], hid),
+            (ids[group.slug], hid),
         )
     return ids
 
@@ -184,9 +182,12 @@ def run_ratings(conn: Connection, *, if_changed: bool = False) -> RateSummary | 
         return None
     events, meta = load_events(conn, config)
     rep = replay(events)
-    keys = {hid: series_key(meta[hid][1], meta[hid][2]) for hid in meta}
-    event_rows, series_rows, noise = analyze(rep, keys)
-    series_ids = _series_ids(conn, keys, meta)
+    ends = {ev.id: ev.ends_on for ev in events}
+    series = group_editions(
+        {hid: Edition(url, title, ends.get(hid)) for hid, (_, url, title) in meta.items()}
+    )
+    event_rows, series_rows, noise = analyze(rep, {hid: group.slug for hid, group in series.items()})
+    series_ids = _series_ids(conn, series)
 
     for table in (
         "ratings",

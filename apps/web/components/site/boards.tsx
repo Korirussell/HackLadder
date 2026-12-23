@@ -119,7 +119,10 @@ export function PlayerCard({ e, featured }: { e: EventBoardRow; featured?: boole
         <span className="ml-auto text-muted">#{e.rank}</span>
       </div>
       <Screen className="m-3 h-[150px]">
-        <span className="stat absolute bottom-3.5 left-3.5 text-[56px]">{odds(e.win_odds)}</span>
+        <div className="absolute bottom-3.5 left-3.5">
+          <span className="stat text-[56px]">{num(e.event_rating)}</span>
+          <span className="sys mt-1 block text-[11.5px] text-muted">event rating · {odds(e.win_odds)} odds</span>
+        </div>
       </Screen>
       <h3 className="px-3.5 text-[22px] font-extrabold tracking-[-0.04em]">{e.title}</h3>
       <p className="px-3.5 pt-0.5 text-[13px] text-muted">

@@ -48,12 +48,14 @@ jobs:
         continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: uv run hl add lookup
       - name: Crawl
         timeout-minutes: 290  # leave time to rate whatever was loaded
         continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SLUGS: ${{ inputs.slugs }}
         # Each slug is checked before use: the input comes from a dispatch, not from this repo.
         run: |
@@ -68,6 +70,7 @@ jobs:
         id: rate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: uv run hl rate --if-changed --revalidate-file revalidate.json
       # Boards plus only the pages whose numbers changed; Monday's crawl refreshes them all (§15 2026-11-18).
       - name: Revalidate the site
@@ -82,4 +85,5 @@ jobs:
       - name: Finish add-me requests
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: uv run hl add finish

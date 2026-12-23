@@ -1,0 +1,32 @@
+name: Pipeline alert
+
+on:
+  workflow_run:
+    workflows: ["Weekly crawl", "Crawl events", "Rate", "Add a hacker"]
+    types: [completed]
+
+permissions:
+  issues: write
+
+jobs:
+  report:
+    if: contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+    steps:
+      - run: |
+          title="Pipeline: $WORKFLOW is failing"
+          body="$WORKFLOW ended as $CONCLUSION: $RUN_URL"
+          gh label create pipeline-failure --color B60205 --force
+          open=$(gh issue list --label pipeline-failure --state open --json number,title \
+            | jq -r --arg title "$title" 'map(select(.title == $title))[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$title" --label pipeline-failure --body "$body"
+          fi

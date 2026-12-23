@@ -50,7 +50,7 @@ export default async function Home() {
           <p className="sys text-muted">
             {plural(stats.hackers, "hacker")} ·{" "}
             <Link href="/add" className="font-semibold text-ink underline">
-              Not here? Add yourself →
+              Not here? Add yourself
             </Link>
           </p>
         </div>
@@ -67,7 +67,7 @@ export default async function Home() {
       </section>
 
       <section className="mt-[120px]">
-        <SectionHead title="The ladder">The top hackers by rating. Updated every Monday.</SectionHead>
+        <SectionHead title="The ladder">The top hackers by rating. Updated daily.</SectionHead>
         <Win
           title="~/ladder"
           meta="sorted by rating ↓"
@@ -111,7 +111,7 @@ export default async function Home() {
 
       <section className="mt-[120px]">
         <SectionHead title="Hardest to win">
-          Odds that a team of 90th-percentile hackers takes first against the field that showed up.
+          Ranked by event rating: mostly how many top-5% hackers entered, partly the odds of winning.
         </SectionHead>
         {hardest.length ? (
           <div className="grid grid-cols-3 gap-5 max-[980px]:grid-cols-1">

@@ -7,8 +7,9 @@ import { Button, Empty, PageTitle, Prop } from "@/components/site/bits";
 import { LoadingWin } from "@/components/site/loading";
 import { Chip, Screen, Win } from "@/components/os/window";
 import { getEvent, getEventBoard } from "@/lib/data";
-import { dateRange, devpostProject, fileName, isoDate, num, odds, plural, timecode, tierLabel } from "@/lib/format";
+import { dateRange, devpostProject, fileName, isoDate, num, odds, plural, skillRating, timecode, tierLabel } from "@/lib/format";
 import type { EventPage } from "@/lib/pages";
+import { podiumSize, rankWinners } from "@/lib/podium";
 import { staticSlugs } from "@/lib/static-params";
 
 export async function generateStaticParams() {
@@ -43,7 +44,9 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
   const e = await getEvent(slug);
   if (!e) notFound();
   const s = e.strength;
-  const podium = e.winners.slice(0, 3);
+  const winners = rankWinners(e.winners, e.title);
+  const onPodium = podiumSize(winners);
+  const podium = winners.slice(0, onPodium);
 
   return (
     <>
@@ -69,7 +72,7 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
             <div className="flex h-full flex-col justify-between p-[26px]">
               <div className="sys flex justify-between text-muted">
                 <span>odds a strong team wins</span>
-                {s?.top_field != null && <span>field strength: top-10 μ {s.top_field.toFixed(1)}</span>}
+                {s?.top_field != null && <span>top 10 entrants average {num(skillRating(s.top_field))}</span>}
               </div>
               <div className="stat text-[clamp(96px,11vw,190px)] leading-[0.8] tracking-[-0.06em]">
                 {s?.win_odds ? odds(s.win_odds) : "unrated"}
@@ -86,9 +89,10 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
 
         <div className="grid gap-6">
           <Win title="field">
+            <Prop label="event rating">{num(s?.event_rating)}</Prop>
             <Prop label="elite hackers (top 5%)">{s ? num(s.elite) : "—"}</Prop>
             <Prop label="teams">{s ? num(s.teams) : num(e.projects)}</Prop>
-            <Prop label="avg entrant skill (μ)">{s?.field_mean != null ? s.field_mean.toFixed(1) : "—"}</Prop>
+            <Prop label="average entrant rating">{num(skillRating(s?.field_mean))}</Prop>
             <Prop label="judging agreement">
               {s?.judging != null ? `${s.judging.toFixed(2)} · ${s.judging >= 0.3 ? "stronger teams placed" : s.judging >= 0.1 ? "some upsets" : "anyone's game"}` : "—"}
             </Prop>
@@ -126,7 +130,7 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
 
       <Win
         title="winners"
-        meta={`${num(podium.length)} of ${plural(e.prizes, "prize")}`}
+        meta={`${num(podium.length)} of ${plural(winners.length, "winning project")}`}
         className="mt-6"
         status={[
           "placements from Devpost prize names",
@@ -136,7 +140,7 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
         ]}
       >
         {podium.length ? (
-          <div className="grid grid-cols-3 max-[980px]:grid-cols-1 [&>div]:border-r [&>div]:border-line [&>div:last-child]:border-r-0 max-[980px]:[&>div]:border-r-0 max-[980px]:[&>div]:border-b">
+          <div className="grid grid-cols-3 max-[980px]:grid-cols-1 [&>div]:-mr-px [&>div]:-mb-px [&>div]:border-r [&>div]:border-b [&>div]:border-line">
             {podium.map((w) => (
               <div key={w.project_slug} className="p-[18px]">
                 <span className="sys text-[11px] text-muted">{w.prizes[0] ?? tierLabel(w.tier)}</span>
@@ -159,10 +163,10 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
         )}
       </Win>
 
-      {e.winners.length > 3 && (
-        <Win title="all_prizes" meta={plural(e.winners.length, "winning project")} className="mt-6">
+      {winners.length > onPodium && (
+        <Win title="more_prizes" meta={plural(winners.length - onPodium, "more winning project")} className="mt-6">
           <ol className="sys text-[12.5px]">
-            {e.winners.slice(3).map((w) => (
+            {winners.slice(onPodium).map((w) => (
               <li key={w.project_slug} className="grid grid-cols-[1fr_1.2fr] gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0 max-[980px]:grid-cols-1">
                 <span>
                   <a href={devpostProject(w.project_slug)} target="_blank" rel="noreferrer" className="font-sans text-[15px] font-semibold hover:underline">

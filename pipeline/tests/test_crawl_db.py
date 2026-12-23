@@ -13,9 +13,10 @@ import psycopg
 import pytest
 from conftest import read_fixture
 
+from hackladder.crawl.health import WEEKLY_JOBS, crawl_problems
 from hackladder.crawl.http import FetchFailedError, FetchResult
 from hackladder.crawl.listing import FULL_JOB, LIST_URL, SEARCH_URL, crawl_list, search_mlh_events
-from hackladder.db import get_checkpoint
+from hackladder.db import get_checkpoint, set_checkpoint
 from hackladder.load.hackathons import upsert_hackathons
 from hackladder.mlh import SEASON_URL, apply_matches, crawl_mlh_seasons
 from hackladder.parse import parse_hackathon_list
@@ -41,6 +42,7 @@ def conn() -> Iterator[psycopg.Connection[Any]]:
         c.execute("delete from public.crawl_checkpoints")
         c.execute("delete from public.raw_pages_index")
         c.execute("delete from public.crawl_failures")
+        c.execute("delete from public.pipeline_runs")
         c.commit()
 
 
@@ -250,3 +252,27 @@ def test_schools_load_once_with_unique_slugs(conn: psycopg.Connection[Any]) -> N
     finally:
         conn.execute("delete from public.schools where name like 'Test %'")
         conn.commit()
+
+
+def test_crawl_health_notices_a_failing_week_and_an_empty_one(conn: psycopg.Connection[Any]) -> None:
+    october, december = date(2026, 10, 12), date(2026, 12, 14)
+
+    def runs(status: str, on: date) -> None:
+        conn.execute("delete from public.pipeline_runs")
+        for job in WEEKLY_JOBS:
+            conn.execute(
+                "insert into public.pipeline_runs (job, status, started_at) values (%s, %s, %s)",
+                (job, status, on),
+            )
+
+    runs("failed", october)
+    assert len(crawl_problems(conn, october)) == len(WEEKLY_JOBS) + 1
+    runs("succeeded", october)
+    assert crawl_problems(conn, october) == [
+        "no event has been loaded since 2026-10-04, in the middle of the season"
+    ]
+    set_checkpoint(conn, "event:1", {"projects": 3})
+    conn.execute("update public.crawl_checkpoints set updated_at = %s", (october,))
+    assert crawl_problems(conn, october) == []
+    runs("succeeded", december)
+    assert crawl_problems(conn, december) == []

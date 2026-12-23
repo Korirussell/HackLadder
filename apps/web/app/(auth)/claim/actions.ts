@@ -2,11 +2,12 @@
 
 import { updateTag } from "next/cache";
 
-import { type BioCode, claimResultMessage, friendlyError, parseUsername } from "@/lib/claim";
+import { recordCount } from "@/lib/count-server";
+import { type BioCode, claimResultMessage, friendlyError, isUnknownAccount, parseUsername } from "@/lib/claim";
 import { createClient } from "@/lib/supabase/server";
 
 export type ClaimState =
-  | { step: "start"; error?: string; username?: string }
+  | { step: "start"; error?: string; username?: string; unknown?: boolean }
   | { step: "code"; attemptId: number; code: BioCode; error?: string; checking?: boolean }
   | { step: "done"; message: string; slug: string | null };
 
@@ -17,7 +18,8 @@ async function startClaim(_prev: ClaimState, formData: FormData): Promise<ClaimS
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_claim", { p_username: username });
   const row = data?.[0];
-  if (error || !row) return { step: "start", error: friendlyError(error), username };
+  if (error || !row) return { step: "start", error: friendlyError(error), username, unknown: isUnknownAccount(error) };
+  await recordCount("claim_started");
   return {
     step: "code",
     attemptId: row.attempt_id,
@@ -33,6 +35,8 @@ async function verifyClaim(prev: ClaimState, formData: FormData): Promise<ClaimS
   if (error) return { ...prev, error: friendlyError(error) };
   const result = claimResultMessage(String(data));
   if (!result.ok) return { ...prev, error: result.message };
+
+  await recordCount("claim_verified");
 
   const { data: me } = await supabase.from("people").select("slug").maybeSingle();
   // Claimed badges, links and merged results show on profiles, event pages and boards: refresh

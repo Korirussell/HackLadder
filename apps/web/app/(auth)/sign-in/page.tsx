@@ -12,7 +12,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <>
       <SectionHead as="h1" title="Sign in">
-        We&apos;ll email you a link. No password.
+        We&apos;ll email you a code and a link. No password.
       </SectionHead>
       <div className="max-w-[640px]">
         <Win title="sign_in.app">

@@ -19,7 +19,7 @@ export default function HackersPage(props: PageProps<"/hackers">) {
   return (
     <>
       <SectionHead as="h1" title="The ladder">
-        Every hacker with a rated event in the last 18 months, by rating. Updated every Monday.
+        Every hacker with a rated event in the last 18 months, by rating. Updated daily.
       </SectionHead>
       <Suspense fallback={<LoadingWin title="~/ladder" />}>
         <Ladder searchParams={props.searchParams} />

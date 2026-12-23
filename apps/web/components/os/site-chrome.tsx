@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { getNextEvents } from "@/lib/data";
 
 import { BootScreen } from "./boot-screen";
+import { ClaimButton } from "./claim-button";
 import { Countdown } from "./countdown";
 import { Mark } from "./mark";
 import { MobileMenu } from "./mobile-menu";
@@ -39,12 +40,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
 
       <DesktopIcons />
 
-      <Link
-        href="/claim"
-        className="fixed top-[calc(var(--spacing-menu)+16px)] right-5 z-20 inline-flex items-center rounded-xl bg-ink px-4 py-[11px] text-[15px] font-bold text-bg max-[980px]:top-[calc(var(--spacing-menu)+12px)] max-[980px]:right-4 max-[980px]:px-[13px] max-[980px]:py-[9px] max-[980px]:text-[14px]"
-      >
-        Claim your profile
-      </Link>
+      <ClaimButton />
 
       <main
         id="content"
@@ -52,7 +48,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
       >
         {children}
         <footer className="sys mt-24 flex flex-wrap justify-between gap-x-8 gap-y-2 text-muted">
-          <span>Ratings from public Devpost results. Updated every Monday.</span>
+          <span>Ratings from public Devpost results. Updated daily.</span>
           <span className="flex flex-wrap gap-x-5 gap-y-1">
             <Link href="/how-ratings-work" className="hover:text-ink">method</Link>
             <Link href="/upcoming" className="hover:text-ink">upcoming</Link>

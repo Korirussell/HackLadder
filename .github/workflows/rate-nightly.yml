@@ -33,6 +33,7 @@ jobs:
         id: rate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: uv run hl rate --if-changed --revalidate-file revalidate.json
       # Refresh the boards plus only the pages whose numbers changed; Monday's crawl refreshes
       # them all (§15 2026-11-18). Skipped until the REVALIDATE_SECRET secret is set (same value as
@@ -51,4 +52,5 @@ jobs:
       - name: Finish add-me requests
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: uv run hl add finish

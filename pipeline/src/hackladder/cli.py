@@ -21,8 +21,10 @@ from hackladder.config import load_rating_config, seed_prize_rules
 from hackladder.crawl.cache import CachedFetcher, iter_cached_pages
 from hackladder.crawl.check import CheckedProject, CheckReport, normalize_event_url, run_check
 from hackladder.crawl.events import crawl_events
+from hackladder.crawl.health import crawl_problems
 from hackladder.crawl.http import PoliteClient
 from hackladder.crawl.listing import crawl_list, search_mlh_events
+from hackladder.errors import start_error_reports
 from hackladder.mlh import apply_matches, crawl_mlh_seasons
 from hackladder.parse import ParseError, ProjectPage, parse_project
 from hackladder.parse.common import host_of
@@ -175,6 +177,7 @@ def prizes(
 
 
 def main() -> None:
+    start_error_reports()
     app()
 
 
@@ -332,6 +335,18 @@ def crawl_events_command(
     )
     for failure in result.failures:
         typer.echo(f"  failed: {failure}")
+
+
+@crawl_app.command("health")
+def crawl_health_command() -> None:
+    """Fail when the weekly crawl hasn't succeeded or loaded anything lately (opens an alert issue)."""
+    with _connect() as conn:
+        found = crawl_problems(conn, date.today())
+    for problem in found:
+        typer.echo(f"problem: {problem}")
+    if found:
+        raise typer.Exit(1)
+    typer.echo("The crawl is healthy.")
 
 
 add_app = typer.Typer(

@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { altButtonClass, buttonClass, fieldClass } from "@/components/site/bits";
 import { Win } from "@/components/os/window";
+import { addHref } from "@/lib/add";
 
 import { claimAction, type ClaimState } from "./actions";
 
@@ -105,6 +106,13 @@ export function ClaimFlow({ initialUsername, open, merging }: { initialUsername:
           <p role="alert" className="max-w-[60ch]">
             {state.error}
           </p>
+        )}
+        {state.unknown && (
+          <div>
+            <Link href={addHref(state.username)} className={altButtonClass}>
+              Add yourself
+            </Link>
+          </div>
         )}
       </form>
       {open.length > 0 && (

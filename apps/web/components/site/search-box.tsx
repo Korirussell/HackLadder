@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { addHref } from "@/lib/add";
+import { count } from "@/lib/count-client";
 import { GROUP_LABEL, groupHits, hitDetail, hitHref, normalizeQuery, type SearchHit } from "@/lib/search";
 
 type Status = "idle" | "loading" | "done" | "error";
@@ -75,6 +76,7 @@ export function SearchBox({
   const flat = groups.flatMap((g) => g.hits);
   const go = (hit: SearchHit) => {
     setOpen(false);
+    count("search");
     router.push(hitHref(hit));
   };
   const showList = open && normalizeQuery(q) !== null && status !== "idle";
@@ -89,7 +91,10 @@ export function SearchBox({
         e.preventDefault();
         const pick = flat[active] ?? flat[0];
         if (pick && status === "done") go(pick);
-        else if (normalizeQuery(q)) router.push(`/search?q=${encodeURIComponent(q.trim())}`);
+        else if (normalizeQuery(q)) {
+          count("search");
+          router.push(`/search?q=${encodeURIComponent(q.trim())}`);
+        }
       }}
     >
       <label className={`flex flex-1 items-center gap-2.5 rounded-[10px] border border-line bg-bg px-3.5 ${large ? "py-4" : "py-3"} focus-within:border-select focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--select)_25%,transparent)] max-[980px]:basis-full`}>

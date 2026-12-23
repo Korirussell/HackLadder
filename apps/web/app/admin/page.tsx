@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { Loading, PageHead } from "@/components/admin/page-head";
 import { RecomputeButton } from "@/components/admin/recompute-button";
 import { requireAdmin } from "@/lib/admin";
+import { byDay, COUNT_LABEL, COUNTED } from "@/lib/counts";
+import { num } from "@/lib/format";
 
 export default function AdminHome() {
   return (
@@ -59,6 +61,7 @@ async function Overview() {
           edit them here.
         </p>
       )}
+      <DailyCounts />
       <section aria-labelledby="runs-head" className="mt-14">
         <h2 id="runs-head" className="border-b border-ink pb-3 text-[28px] font-bold tracking-[-0.03em]">
           Pipeline runs
@@ -100,5 +103,55 @@ async function RecentRuns() {
         </li>
       ))}
     </ul>
+  );
+}
+
+const COUNTED_DAYS = 14;
+
+async function DailyCounts() {
+  const { supabase } = await requireAdmin("/admin");
+  const { data } = await supabase
+    .from("site_counts")
+    .select("day, event, total")
+    .order("day", { ascending: false })
+    .limit(COUNTED_DAYS * COUNTED.length);
+  const days = byDay(data ?? []).slice(0, COUNTED_DAYS);
+  return (
+    <section aria-labelledby="counts-head" className="mt-14">
+      <h2 id="counts-head" className="border-b border-ink pb-3 text-[28px] font-bold tracking-[-0.03em]">
+        What visitors do
+      </h2>
+      <p className="mt-3 max-w-[70ch] text-muted">
+        Daily totals in UTC, with known bots left out. No usernames, searches or visitor details are stored.
+      </p>
+      {days.length ? (
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse text-[15px]">
+            <thead>
+              <tr className="border-b border-line text-left text-muted">
+                <th scope="col" className="py-2 pr-3 font-medium">day</th>
+                {COUNTED.map((e) => (
+                  <th key={e} scope="col" className="px-3 py-2 text-right font-medium">
+                    {COUNT_LABEL[e]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((d) => (
+                <tr key={d.day} className="border-b border-line">
+                  <th scope="row" className="py-2 pr-3 text-left font-normal">{d.day}</th>
+                  {COUNTED.map((e) => (
+                    <td key={e} className="px-3 py-2 text-right">{num(d[e])}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mt-6 text-muted">Nothing counted yet.</p>
+      )}
+    </section>
   );
 }

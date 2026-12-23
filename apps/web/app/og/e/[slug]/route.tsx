@@ -15,7 +15,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/og/e/[slug]">) {
     chip: e.rank ? `Hardest to win #${num(e.rank)}` : undefined,
     title: e.title,
     lines: s?.win_odds
-      ? [`${odds(s.win_odds)} for a 90th-percentile team`, `${plural(s.teams, "team")} · ${num(s.elite)} elite`]
+      ? [`Event rating ${num(s.event_rating)} · ${odds(s.win_odds)} for a strong team`, `${plural(s.teams, "team")} · ${num(s.elite)} elite`]
       : [`${plural(e.projects, "project")} on Devpost`],
     status: ["hackladder.com", `/e/${e.slug}`],
   });

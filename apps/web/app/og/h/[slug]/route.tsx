@@ -12,6 +12,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/og/h/[slug]">) {
   const h = await getHacker(slug);
   if (!h) notFound();
   const r = h.rating;
+  const bestWin = h.best_win ?? h.toughest_win;
   const grand = (h.trophies ?? []).filter((t) => t.tier === 1).length;
   return renderCard(
     {
@@ -24,7 +25,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/og/h/[slug]">) {
       lines: [
         r ? `Rating ${num(r.score)} · ${plural(r.events, "rated event")}` : "On HackLadder",
         ...(grand ? [`${plural(grand, "grand prize")} · ${plural((h.trophies ?? []).length, "placing prize")}`] : []),
-        ...(h.toughest_win ? [`Best win: ${h.toughest_win.title}`] : []),
+        ...(bestWin ? [`Best win: ${bestWin.title}`] : []),
       ],
       status: ["hackladder.com", `/h/${h.slug}`],
     },

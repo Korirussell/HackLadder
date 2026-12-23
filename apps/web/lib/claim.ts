@@ -57,3 +57,7 @@ export function friendlyError(error: { message: string; code?: string } | null):
   if (error.code === "42501") return "Sign in first.";
   return "Something went wrong on our side. Try again in a minute.";
 }
+
+export function isUnknownAccount(error: { message: string; code?: string } | null): boolean {
+  return error?.code === "P0001" && /^No Devpost account called/.test(error.message);
+}

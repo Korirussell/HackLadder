@@ -11,7 +11,7 @@ import { isoDate, num, odds, pageParam, pages, plural } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Hardest to win",
-  description: "Hackathons ranked by how hard they are to win: the odds a strong team takes first against the field that showed up.",
+  description: "Hackathons ranked by how hard they are to win: how many elite hackers entered, and the odds of beating them.",
   alternates: { canonical: "/events" },
 };
 
@@ -19,7 +19,7 @@ export default function EventsPage(props: PageProps<"/events">) {
   return (
     <>
       <SectionHead as="h1" title="Hardest to win">
-        Odds that a team of 90th-percentile hackers takes first against the field that showed up.
+        Ranked by event rating: mostly how many top-5% hackers entered, partly the odds of winning.
       </SectionHead>
       <Suspense fallback={<LoadingWin title="~/events" height={600} />}>
         <Board searchParams={props.searchParams} />
@@ -85,7 +85,7 @@ async function Board({ searchParams }: Pick<PageProps<"/events">, "searchParams"
                       {s.best_title ? ` · hardest: ${s.best_title}` : ""}
                     </span>
                   </span>
-                  <span className="sys text-[14px] font-semibold">{s.rating != null ? s.rating.toFixed(2) : "—"}</span>
+                  <span className="sys text-[14px] font-semibold">{num(s.rating)}</span>
                 </li>
               ))}
             </ol>
@@ -156,7 +156,7 @@ async function Board({ searchParams }: Pick<PageProps<"/events">, "searchParams"
                 <th scope="col">rank</th>
                 <th scope="col">event</th>
                 <th scope="col" className="max-[980px]:hidden">teams · elite</th>
-                <th scope="col" className="text-right">odds</th>
+                <th scope="col" className="text-right">event rating</th>
               </tr>
             </thead>
             <tbody>
@@ -174,7 +174,10 @@ async function Board({ searchParams }: Pick<PageProps<"/events">, "searchParams"
                   <td className="sys px-3.5 py-3 text-muted max-[980px]:hidden">
                     {num(e.teams)} · {num(e.elite)}
                   </td>
-                  <td className="sys px-3.5 py-3 text-right font-semibold whitespace-nowrap">{odds(e.win_odds)}</td>
+                  <td className="sys px-3.5 py-3 text-right font-semibold whitespace-nowrap">
+                    {num(e.event_rating)}
+                    <div className="text-[13px] font-normal text-muted">{odds(e.win_odds)}</div>
+                  </td>
                 </tr>
               ))}
             </tbody>

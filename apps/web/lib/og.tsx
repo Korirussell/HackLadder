@@ -41,8 +41,18 @@ function getFonts(): Promise<Font[]> {
     loadFont("Bricolage+Grotesque", 800, "Bricolage"),
     loadFont("Bricolage+Grotesque", 400, "Bricolage"),
     loadFont("IBM+Plex+Mono", 500, "Plex"),
-  ]).then((f) => f.filter((x): x is Font => x !== null));
+  ]).then((all) => {
+    const loaded = all.filter((x): x is Font => x !== null);
+    if (loaded.length < all.length) fonts = null;
+    return loaded;
+  });
   return fonts;
+}
+
+type Family = { fontFamily?: string };
+
+function fontFamily(loaded: Font[], name: string): Family {
+  return loaded.some((f) => f.name === name) ? { fontFamily: name } : {};
 }
 
 export type Card = {
@@ -59,13 +69,13 @@ export type Card = {
 export async function renderCard(card: Card, theme: ThemeId = "sakura"): Promise<ImageResponse> {
   const p = OG_PALETTES[theme];
   const loaded = await getFonts();
-  const sys = loaded.some((f) => f.name === "Plex") ? "Plex" : undefined;
-  const display = loaded.some((f) => f.name === "Bricolage") ? "Bricolage" : undefined;
+  const sys = fontFamily(loaded, "Plex");
+  const display = fontFamily(loaded, "Bricolage");
   const titleSize = card.title.length > 22 ? 76 : card.title.length > 14 ? 96 : 118;
 
   return new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: "flex", background: p.bg, position: "relative", fontFamily: display }}>
+      <div style={{ width: W, height: H, display: "flex", background: p.bg, position: "relative", ...display }}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", top: 0, left: 0 }}>
           {GRID.map((d, i) => (
             <path key={i} d={d} fill="none" stroke={p.grid} strokeWidth={1.2} />
@@ -104,7 +114,7 @@ export async function renderCard(card: Card, theme: ThemeId = "sakura"): Promise
                     <img src={card.image} alt="" width={112} height={112} style={{ borderRadius: 26, border: `2px solid ${p.line}`, objectFit: "cover" }} />
                   )}
                   {card.chip && (
-                    <span style={{ fontFamily: sys, fontSize: 24, background: p.accent, color: p.accentInk, borderRadius: 999, padding: "6px 18px" }}>
+                    <span style={{ ...sys, fontSize: 24, background: p.accent, color: p.accentInk, borderRadius: 999, padding: "6px 18px" }}>
                       {card.chip}
                     </span>
                   )}
@@ -127,7 +137,7 @@ export async function renderCard(card: Card, theme: ThemeId = "sakura"): Promise
               padding: "0 24px",
               borderTop: `2px solid ${p.line}`,
               background: p.chrome,
-              fontFamily: sys,
+              ...sys,
               fontSize: 21,
               color: p.muted,
             }}
@@ -144,7 +154,7 @@ export async function renderCard(card: Card, theme: ThemeId = "sakura"): Promise
     {
       width: W,
       height: H,
-      fonts: loaded,
+      ...(loaded.length > 0 && { fonts: loaded }),
       // A week at the CDN, matching the weekly refresh: at one day, crawlers walking ~170k cards
       // missed 99.8% of the time and every miss was a fresh image render (§15 2026-12-16).
       headers: { "Cache-Control": "public, max-age=3600, s-maxage=604800, stale-while-revalidate=2592000" },
@@ -152,7 +162,7 @@ export async function renderCard(card: Card, theme: ThemeId = "sakura"): Promise
   );
 }
 
-function Bar({ p, sys, children }: { p: Palette; sys?: string; children: ReactNode }) {
+function Bar({ p, sys, children }: { p: Palette; sys: Family; children: ReactNode }) {
   return (
     <div
       style={{
@@ -163,7 +173,7 @@ function Bar({ p, sys, children }: { p: Palette; sys?: string; children: ReactNo
         padding: "0 22px",
         background: p.chrome,
         borderBottom: `2px solid ${p.line}`,
-        fontFamily: sys,
+        ...sys,
         fontSize: 22,
         color: p.ink,
       }}

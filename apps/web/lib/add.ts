@@ -76,3 +76,9 @@ export function statusCopy(r: AddRequest): { title: string; body: string } {
       return { title: "We couldn't reach Devpost", body: "Try again in a few minutes." };
   }
 }
+
+export function requestError(message: string): string {
+  if (message.includes("add_requests_visitor_limit")) return "You've added three usernames today, which is the limit. Try again tomorrow.";
+  if (message.includes("add_requests_busy")) return "Lots of requests today. Try again tomorrow.";
+  return "Something went wrong. Try again in a minute.";
+}

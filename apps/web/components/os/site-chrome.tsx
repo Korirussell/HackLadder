@@ -53,6 +53,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
             <Link href="/how-ratings-work" className="hover:text-ink">method</Link>
             <Link href="/upcoming" className="hover:text-ink">upcoming</Link>
             <Link href="/remove" className="hover:text-ink">remove me</Link>
+            <Link href="/privacy" className="hover:text-ink">privacy</Link>
             <Link href="/bot" className="hover:text-ink">bot</Link>
           </span>
         </footer>

@@ -20,9 +20,31 @@ export function RemoveFlow() {
     );
   }
 
+  if (state.step === "hidden") {
+    return (
+      <Win title="remove.app" status={["hidden now", "one step left"]}>
+        <form action={action} className="grid gap-4 p-[22px]">
+          <p className="text-sub" role="status">
+            Your profile is hidden.
+          </p>
+          <p>
+            To keep it that way for good, prove it&apos;s yours with a code in your Devpost bio. Without that, it comes back after 14
+            days, so nobody can remove someone else.
+          </p>
+          {state.error && <p role="alert">{state.error}</p>}
+          <div>
+            <button type="submit" name="intent" value="code" disabled={pending} className={buttonClass}>
+              {pending ? "Getting a code" : "Get my code"}
+            </button>
+          </div>
+        </form>
+      </Win>
+    );
+  }
+
   if (state.step === "code") {
     return (
-      <Win title="remove.app" meta={`devpost/${state.code.username}`} status={["step 2 of 2", "code works for 48 hours"]}>
+      <Win title="remove.app" meta={`devpost/${state.code.username}`} status={["last step", "code works for 48 hours"]}>
         <form action={action} className="grid gap-5 p-[22px]">
           <p>
             Add this anywhere in your Devpost bio (devpost.com/{state.code.username}), save, then press Verify.
@@ -49,7 +71,7 @@ export function RemoveFlow() {
   }
 
   return (
-    <Win title="remove.app" status={["step 1 of 2", "find your account"]}>
+    <Win title="remove.app" status={["step 1", "no account needed"]}>
       <form action={action} className="grid gap-4 p-[22px]">
         <label htmlFor="username" className="font-semibold">
           Your Devpost username
@@ -64,8 +86,8 @@ export function RemoveFlow() {
             spellCheck={false}
             className={`${fieldClass} min-w-0 flex-1`}
           />
-          <button type="submit" name="intent" value="start" disabled={pending} className={buttonClass}>
-            {pending ? "Getting a code" : "Get my code"}
+          <button type="submit" name="intent" value="hide" disabled={pending} className={buttonClass}>
+            {pending ? "Hiding" : "Hide my profile"}
           </button>
         </div>
         {state.error && (
@@ -73,6 +95,11 @@ export function RemoveFlow() {
             {state.error}
           </p>
         )}
+        <div>
+          <button type="submit" name="intent" value="code" disabled={pending} className={altButtonClass}>
+            Verify with a code first
+          </button>
+        </div>
       </form>
     </Win>
   );

@@ -68,3 +68,12 @@ export function friendlyError(error: { message: string; code?: string } | null):
 export function isUnknownAccount(error: { message: string; code?: string } | null): boolean {
   return error?.code === "P0001" && /^No Devpost account called/.test(error.message);
 }
+
+export function projectSlug(input: string): string | null {
+  const s = input
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^(www\.)?devpost\.com\/software\//i, "")
+    .replace(/[/?#].*$/, "");
+  return /^[A-Za-z0-9][A-Za-z0-9_-]{0,200}$/.test(s) ? s : null;
+}

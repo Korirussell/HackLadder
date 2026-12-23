@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { showsClaim } from "@/components/os/nav";
 import { requestError } from "@/lib/add";
-import { isUnknownAccount } from "@/lib/claim";
+import { isUnknownAccount, projectSlug } from "@/lib/claim";
 import { browserEvent, byDay, isBot, sameOrigin } from "@/lib/counts";
 import { climb } from "@/lib/format";
 import { visitorHash } from "@/lib/visitor";
@@ -81,4 +81,10 @@ describe("claiming", () => {
 
 it("shows climbs and never a loss", () => {
   expect([climb(41), climb(0), climb(-12), climb(null)]).toEqual(["+41", "—", "—", "—"]);
+});
+
+it("reads a project from what people paste", () => {
+  expect(projectSlug("https://devpost.com/software/face-time-os?ref=x")).toBe("face-time-os");
+  expect(projectSlug("face-time-os")).toBe("face-time-os");
+  expect(projectSlug("not a link")).toBeNull();
 });

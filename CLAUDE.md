@@ -585,6 +585,9 @@ All public pages are statically generated with ISR (revalidated on publish throu
 | `/s/[slug]` | School page: rating, rank, top hackers, recent wins, rival schools nearby in rank |
 | `/events` | "Hardest to win" ranking of events and series, with filters: year, in-person or online, size |
 | `/e/[slug]` | Event page: odds, field strength, elite count, winners with ratings, judging correlation, link to Devpost, other editions in the series |
+| `/e/[slug]/recap` | Shareable recap: difficulty, winners, biggest climbs, crews |
+| `/compare`, `/compare/[a]/[b]` | Head to head: both records and shared events. Noindex. |
+| `/unsubscribe` | Turns result emails off, no sign-in |
 | `/series/[slug]` | All editions, series rating trend |
 | `/crews` | Best crews board (`/duos` redirects here) |
 | `/how-ratings-work` | Full public methodology: plain language first, math in expandable sections, simulation results |
@@ -604,7 +607,8 @@ All public pages are statically generated with ISR (revalidated on publish throu
 3. We generate a code such as `hl-7KQ2-X9`, valid for 48 hours, and show it with: "Add this anywhere in your Devpost bio, then press Verify. You can delete it afterward."
 4. On "Verify", the server fetches `devpost.com/<username>` **once** (rate-limited per user: 5 attempts per hour) and looks for the code.
 5. On success: set `people.claimed_by` and `claimed_at`, send a confirmation email, and show any `merge_candidates` ("Are these also you?"), each of which needs its own code.
-6. Edge cases:
+6. **Or with GitHub:** if the Devpost profile links a GitHub account and the person signs in with it, `claim_with_github()` verifies the claim with no code. The bio code stays as the fallback.
+7. Edge cases:
    - An account that's already claimed by someone else becomes a dispute, routed to admin.
    - A Devpost profile that is private or 404 gets a clear error and a path to admin review.
 
@@ -702,6 +706,7 @@ uv run hl crawl events [--limit N] [--slug S]  # galleries + projects for in-sco
 uv run hl add lookup [--username U]            # add yourself: read waiting requests' portfolios and queue their events (no lock)
 uv run hl add crawl                            # crawl the queued events of every open request
 uv run hl add finish                           # mark every open request whose queued events are loaded as live
+uv run hl email results [--send]               # opt-in result emails; a dry run without --send
 uv run hl parse --all
 uv run hl rate                                 # replay, analyze, write *_next, publish_gold(), refresh search
 uv run hl rate --if-changed --revalidate-file revalidate.json  # also writes the /api/revalidate body (changed pages only)
@@ -830,6 +835,11 @@ Append-only. Format: `YYYY-MM-DD: decision. Why.`
   - **Floors kept:** event rating 0.834, series and beginner-jam tests pass, planted duo unchanged. Win odds still use the replay.
   - **On the snapshot:** 17 of the old top 50 stay, and hackers under 3 events in it go from 8 to 4. Kori moves from #28 to #7. Constants were fixed on simulated and aggregate data, not on anyone's rank.
 - 2026-12-23: Prize rules gain "sponsor runner-up", tier 3. "Y Combinator: … 2nd Place" was tier 2 while its 1st place was tier 3 (44 prizes on the snapshot). This changes the defaults only: the live rule is added at `/admin/prizes`.
+- 2026-12-23: **Share, claim, return** (phase 3).
+  - **Share cards:** the blank photo was WebP, which the image renderer (Satori) draws as nothing. Photos are converted to PNG with sharp (already shipped with Next.js, now a direct dependency) and sit beside the title. Fonts are files in `apps/web/assets/fonts` (OFL), so a card no longer needs Google. Three cards have image snapshots in `tests/share-cards`; `UPDATE_SHARE_CARDS=1` rewrites them.
+  - **GitHub claiming:** `claim_with_github()` compares the username in Supabase's verified GitHub identity with the GitHub link on the Devpost profile, inside Postgres and under the same 5 checks an hour. The sign-in must be under an hour old, because GitHub usernames can change hands. Off until `NEXT_PUBLIC_GITHUB_SIGN_IN=1`.
+  - **Result emails:** `hl email results` is a dry run; `--send` needs `RESEND_API_KEY` and `EMAIL_FROM`. Opt-in, one per person per event, nothing for events rated before opting in. `email_settings` has a row per person who changed the setting, `result_emails` a row per person per event: under 1 MB at 1,000 opted-in hackers.
+  - **Recaps** at `/e/[slug]/recap` name only winners, the five biggest climbs among people who placed, and crews. **Head to head** at `/compare/[a]/[b]` isn't indexed.
 - 2026-10-23: Usage warnings (Vercel ISR writes at 75% of Hobby's 200k; Supabase Nano "depleting its Disk IO budget"). Diagnosis:
   - **Vercel:** about 80k crawlable URLs (70k profiles, mostly provisional, and 10k empty school pages) regenerated hourly and after every publish, with output that really changed: live counts in the chrome, ratings during the backfill.
   - **Supabase:** writes, not reads (100% cache hit, 1.6 GB of WAL since 2026-10-02). The sources were the backfill, about 2 full republishes a day, and no-op upserts (124k account rewrites).

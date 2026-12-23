@@ -60,6 +60,11 @@ async function Event({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
             {s && <Chip>{plural(s.teams, "team")}</Chip>}
             {e.is_mlh && <Chip>MLH member event</Chip>}
             <Chip href={e.url}>devpost ↗</Chip>
+            {s && (
+              <Link href={`/e/${e.slug}/recap`} className="sys inline-flex items-center rounded-full border border-line bg-win px-2.5 py-1 hover:border-ink">
+                recap
+              </Link>
+            )}
           </>
         }
       >

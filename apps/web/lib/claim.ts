@@ -32,6 +32,13 @@ export function claimResultMessage(result: string): { ok: boolean; message: stri
         ok: false,
         message: "Devpost says that profile doesn't exist or is private. Make it public for a minute, or send a correction for an admin to check.",
       };
+    case "github_missing":
+      return {
+        ok: false,
+        message: "That Devpost profile doesn't link a GitHub account. Add one in your Devpost settings, or use a code in your bio.",
+      };
+    case "github_different":
+      return { ok: false, message: "That Devpost profile links a different GitHub account. Sign in with that one, or use a code in your bio." };
     default:
       return { ok: false, message: "That didn't work. Try again in a minute." };
   }

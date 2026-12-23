@@ -4,16 +4,18 @@ import { notFound } from "next/navigation";
 import { Fragment, Suspense } from "react";
 
 import { Avatar } from "@/components/site/avatar";
-import { Button, Climb, Empty, PageTitle, Prop } from "@/components/site/bits";
-import { CountClicks, CountView } from "@/components/site/counted";
+import { altButtonClass, Button, Climb, Empty, fieldClass, PageTitle, Prop } from "@/components/site/bits";
+import { CountView } from "@/components/site/counted";
 import { LoadingWin } from "@/components/site/loading";
 import { OwnerTheme } from "@/components/site/owner-theme";
+import { ShareButton } from "@/components/site/share-button";
 import { RatingChart } from "@/components/site/rating-chart";
 import { Chip, Win } from "@/components/os/window";
 import { getHacker, getLadder } from "@/lib/data";
 import { devpostProject, devpostUser, initials, isoDate, monthYear, num, odds, plural, tierLabel, topPercent } from "@/lib/format";
 import type { HackerEvent, HackerPage } from "@/lib/pages";
 import { arrangeProjects, arrangeTrophies, readLayout } from "@/lib/profile-layout";
+import { shareText } from "@/lib/share-line";
 import { toTheme } from "@/lib/theme";
 import { staticSlugs } from "@/lib/static-params";
 
@@ -175,12 +177,21 @@ async function Profile({ params }: Pick<PageProps<"/h/[slug]">, "params">) {
             )}
           </Win>
 
+          <Win title="head_to_head.app">
+            <form action="/compare" className="flex flex-wrap items-end gap-2.5 p-3.5">
+              <input type="hidden" name="a" value={h.slug} />
+              <label className="grid min-w-0 flex-1 gap-1.5">
+                <span className="text-[14px] text-muted">Compare with a Devpost username</span>
+                <input name="b" required maxLength={80} autoComplete="off" spellCheck={false} className={fieldClass} />
+              </label>
+              <button type="submit" className={altButtonClass}>
+                Compare
+              </button>
+            </form>
+          </Win>
+
           <div className="flex flex-wrap gap-2.5 rounded-win border border-line bg-win p-[22px] shadow-win">
-            <CountClicks event="share">
-              <Button href={`/og/h/${h.slug}`} external nofollow>
-                Share rank card
-              </Button>
-            </CountClicks>
+            <ShareButton path={`/h/${h.slug}`} image={`/og/h/${h.slug}`} title={h.display_name} text={shareText(h)} />
             <Button href={`/corrections/new?person=${encodeURIComponent(h.slug)}`} alt nofollow>
               Something wrong?
             </Button>

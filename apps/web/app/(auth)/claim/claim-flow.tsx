@@ -14,7 +14,7 @@ type Open = { attemptId: number; username: string; expiresAt: string };
 const expires = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
-export function ClaimFlow({ initialUsername, open, merging }: { initialUsername: string; open: Open[]; merging: boolean }) {
+export function ClaimFlow({ initialUsername, open, merging, github }: { initialUsername: string; open: Open[]; merging: boolean; github: string | null }) {
   const [state, action, pending] = useActionState<ClaimState, FormData>(claimAction, { step: "start", username: initialUsername });
   const [copied, setCopied] = useState(false);
 
@@ -99,9 +99,21 @@ export function ClaimFlow({ initialUsername, open, merging }: { initialUsername:
             className={`${fieldClass} min-w-0 flex-1`}
           />
           <button type="submit" name="intent" value="start" disabled={pending} className={buttonClass}>
-            {pending ? "Getting a code" : "Get my code"}
+            {pending ? "One moment" : "Get my code"}
           </button>
         </div>
+        {github && (
+          <div className="grid gap-2 rounded-button border border-line p-3.5">
+            <p className="text-[15px]">
+              Signed in as <b>{github}</b> on GitHub. If your Devpost profile links that account, you don&apos;t need a code.
+            </p>
+            <div>
+              <button type="submit" name="intent" value="github" disabled={pending} className={altButtonClass}>
+                Claim with GitHub
+              </button>
+            </div>
+          </div>
+        )}
         {state.error && (
           <p role="alert" className="max-w-[60ch]">
             {state.error}

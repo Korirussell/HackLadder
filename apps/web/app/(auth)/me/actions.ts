@@ -85,6 +85,14 @@ export async function saveSchool(_prev: FormState, formData: FormData): Promise<
   return { status: "saved", message: "Saved. School boards update at the next rating run." };
 }
 
+export async function saveResultEmails(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await owner();
+  const on = formData.get("results") === "on";
+  const { error } = await supabase.rpc("set_result_emails", { p_on: on });
+  if (error) return { status: "error", message: "That didn't save. Try again in a minute." };
+  return { status: "saved", message: on ? "We'll email you once after each new event is rated." : "No more emails." };
+}
+
 export async function setHidden(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, me } = await owner();
   const hidden = formData.get("hidden") === "true";

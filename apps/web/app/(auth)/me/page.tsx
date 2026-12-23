@@ -10,7 +10,7 @@ import { asPage, type HackerPage } from "@/lib/pages";
 import { createClient } from "@/lib/supabase/server";
 import { toTheme } from "@/lib/theme";
 
-import { DetailsForm, HideForm, ThemePicker } from "./forms";
+import { DetailsForm, EmailsForm, HideForm, ThemePicker } from "./forms";
 import { LayoutEditor, PhotoForm, SchoolPicker } from "./profile-editor";
 
 export const metadata: Metadata = { title: "Your profile", robots: { index: false } };
@@ -48,7 +48,7 @@ async function Dashboard() {
     );
   }
   const email = auth.claims.email as string | undefined;
-  const [{ data: me }, { data: corrections }, { data: candidates }] = await Promise.all([
+  const [{ data: me }, { data: corrections }, { data: candidates }, { data: resultEmails }] = await Promise.all([
     supabase
       .from("people")
       .select(
@@ -57,6 +57,7 @@ async function Dashboard() {
       .maybeSingle(),
     supabase.from("corrections").select("id, kind, status, created_at, note").order("created_at", { ascending: false }).limit(20),
     supabase.rpc("my_merge_candidates"),
+    supabase.rpc("my_result_emails"),
   ]);
 
   const account = (
@@ -180,7 +181,7 @@ async function Dashboard() {
           <HideForm hidden={me.hidden} />
         </Win>
         <Win title="emails">
-          <Empty>Weekly &ldquo;your rating moved&rdquo; emails are coming. You&apos;ll be able to opt in here.</Empty>
+          <EmailsForm on={resultEmails ?? false} />
         </Win>
         {account}
       </div>

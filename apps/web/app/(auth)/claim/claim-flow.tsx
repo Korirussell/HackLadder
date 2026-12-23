@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { altButtonClass, buttonClass, fieldClass } from "@/components/site/bits";
+import { FreshLink } from "@/components/site/fresh-link";
 import { Win } from "@/components/os/window";
 import { addHref } from "@/lib/add";
 
@@ -25,9 +26,9 @@ export function ClaimFlow({ initialUsername, open, merging, github }: { initialU
           <p className="text-sub">{state.message}</p>
           <div className="flex flex-wrap gap-2.5">
             {state.slug && (
-              <Link href={`/h/${state.slug}`} className={buttonClass}>
+              <FreshLink href={`/h/${state.slug}`} contains="✓ claimed" className={buttonClass}>
                 See your profile
-              </Link>
+              </FreshLink>
             )}
             <Link href="/me" className={altButtonClass}>
               Add links, school and theme
